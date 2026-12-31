@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Introduction to Bioelectricity</title>
+<meta name="claude:search" content="Refractory, a cartoon side-scrolling platform game set inside a heart. The player guides Sino, a teal pacemaker cell, across tissue that is solid only while electrically excited, pacing cells to launch waves. Ten levels cover reentry, spiral waves, fibrillation, a beating ventricle, gap junctions, alternans, the AV node and ischemia, with bosses and power-ups. live electrogram, music that follows the rhythm, touch and keyboard controls. An About section explains the electrophysiology with a reentry demo and class questions. A cardiac jump and run game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A platform game set inside a heart. Pace the tissue, ride the wave, and beat ten levels of cardiac electrophysiology."><meta property="og:title" content="Introduction to Bioelectricity"><meta property="og:description" content="A platform game set inside a heart. Pace the tissue, ride the wave, and beat ten levels of cardiac electrophysiology."><meta property="og:type" content="website"><meta name="theme-color" content="#4a0f2a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234a0f2a'/%3E%3Ccircle cx='16' cy='18' r='10' fill='%2314b8b4'/%3E%3Ccircle cx='15' cy='17' r='3' fill='%23fff'/%3E%3Ccircle cx='22' cy='17' r='3' fill='%23fff'/%3E%3Ccircle cx='16' cy='17' r='1.5'/%3E%3Ccircle cx='23' cy='17' r='1.5'/%3E%3Cpath d='M16 8V5' stroke='%23ffd447' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{--wine:#4a0f2a;--deep:#6d1a38;--rose:#f3a79c;--cream:#fff4dc;--teal:#0fa3a3;--sun:#ffd447}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;background:var(--wine);color:var(--cream);font:600 16px/1.4 Nunito,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header>*+*{margin-left:14px}
+header{display:flex;align-items:center;padding:6px 16px;background:var(--wine);height:56px;flex:none}
+#ecg{flex:1;height:44px;width:0;background:#350a1e;border-radius:8px}#rhythmLabel{font:800 12px/1.1 Nunito,sans-serif;color:#ffe6a3;text-align:center;max-width:72px}#rhythmLabel[hidden]{display:none}
+.stat{font:400 20px/1 'Lilita One',Nunito,sans-serif;white-space:nowrap}.stat small{font:600 13px Nunito,sans-serif;display:block;margin-top:2px}
+#mute,#menu{background:var(--deep);border-radius:10px;height:44px;padding:0 10px;font-size:15px;font-weight:800;flex:none}#mute svg{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#menu{margin-left:8px!important}body:not(.on) #menu{display:none}
+</style>
+<header><canvas id="ecg" role="img" aria-label="Live electrogram of the nearby tissue"></canvas><span id="rhythmLabel" aria-live="polite" hidden></span>
+<div class="stat" id="levelLives" hidden><span id="lifeCount">3</span><small>lives</small></div><div class="stat"><span id="ions">0/0</span><small>calcium</small></div><div class="stat"><span id="time">0:00</span><small>time</small></div>
+<button id="mute" aria-pressed="false" aria-label="Mute sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="wv" d="M16 9q2.5 3 0 6M18.5 6.5q5 5.500 0 11"/></svg></button><button id="menu">Menu</button></header>
+<style>
+main{position:relative;flex:1;overflow:hidden;background:var(--rose)}
+#view{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;display:block}
+#hint{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(92%,520px);background:var(--cream);color:var(--wine);padding:8px 16px;border-radius:14px;text-align:center;font-weight:800;pointer-events:none}
+#card{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;text-align:center;padding:16px;background:rgba(74,15,42,.62)}
+#card[hidden]{display:none}#card button{touch-action:manipulation}#card>*{flex:none}#card>:first-child{margin-top:auto}#card>:last-child{margin-bottom:auto}
+#card #by{font-size:14px;margin:14px 0 0;max-width:none}#by a{color:var(--sun);font-weight:800;display:inline-block;padding:6px 0}
+body:not(.on) #deck,body:not(.on) #keys{display:none}
+#quizReturn[hidden]{display:none}#quizReturn{background:var(--sun);color:var(--wine);font-weight:800;border-radius:14px;min-height:46px;padding:0 22px;margin-top:16px}
+#ab{background:var(--teal);color:#fff;font-weight:800;border-radius:14px;min-height:46px;padding:0 22px;margin-top:16px}
+h1{font:400 clamp(32px,7vw,64px)/1.05 'Lilita One',Nunito,sans-serif;max-width:15ch;margin:0;color:var(--cream);text-shadow:0 5px 0 var(--wine)}
+#card p{max-width:34ch;margin:14px 0 20px;font-size:17px}
+#go{background:var(--sun);color:var(--wine);font:400 24px/1 'Lilita One',Nunito,sans-serif;padding:16px 34px;border-radius:18px;box-shadow:0 5px 0 #b97a10}
+#lv{display:grid;grid-template-columns:repeat(5,52px);justify-content:center;margin-top:18px}#lv span{grid-column:1/-1;font-weight:800;margin-bottom:4px}#lv button{width:46px;height:46px;margin:3px;border-radius:14px;background:var(--deep);border:2px solid var(--rose);font:400 20px/1 'Lilita One',Nunito,sans-serif}
+@media(max-height:480px){#card h1{font-size:34px}#card p{margin:6px 0 10px;font-size:14px;max-width:60ch}#go{padding:10px 26px}#lv{margin-top:6px}}
+#go2{background:none;text-decoration:underline;text-underline-offset:4px;font-weight:800;padding:14px 20px;margin-top:12px}#go2[hidden]{display:none}
+#go:active{transform:translateY(4px);box-shadow:0 1px 0 #b97a10}
+#characterPicker{position:fixed;inset:0;z-index:20;background:rgba(35,8,24,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;overflow:auto;touch-action:pan-y}#characterPicker[hidden]{display:none}#characterPicker h2{font:400 34px/1.1 'Lilita One',Nunito,sans-serif;margin:0 0 8px}#characterPicker p{margin:0 0 20px}.characterChoices{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;max-width:700px}.characterChoice{background:#6d1a38;border:2px solid #f3a79c;border-radius:18px;min-width:105px;padding:14px 12px;color:#fff4dc}.characterChoice:hover,.characterChoice:focus-visible{border-color:#ffd447;background:#87304b}.characterIcon{display:block;width:55px;height:55px;margin:0 auto 10px;border-radius:48% 52% 45% 55%;background:var(--cell);border:4px solid rgba(40,10,35,.55);position:relative}.characterIcon:before{content:attr(data-mark);position:absolute;top:-22px;left:12px;color:#ffd447;font:800 23px/1 Nunito,sans-serif;text-shadow:0 2px #4a0f2a}.characterChoice:nth-child(2) .characterIcon{border-radius:30% 55% 40% 55%}.characterChoice:nth-child(3) .characterIcon{border-radius:50% 30% 50% 30%}.characterChoice:nth-child(4) .characterIcon{border-radius:35% 35% 50% 50%}.characterChoice:nth-child(5) .characterIcon{border-radius:50% 50% 35% 35%}.characterIcon:after{content:'••';color:#fff;font-size:25px;letter-spacing:5px;position:absolute;left:12px;top:4px}
+</style>
+<main><canvas id="view"></canvas><div id="hint" role="status" hidden></div>
+<div id="card"><h1 id="ttl">Introduction to Bioelectricity</h1><p id="msg">Run, jump, and pace your way through a beating heart.</p><button id="go">Play</button><button id="go2" hidden>Replay</button><button id="quizReturn" hidden>Take the Quiz</button><button id="ab">Learn</button><p id="by"><a href="https://sanchezresearchlab.com/" target="_blank" rel="noopener">Sanchez Research Lab</a></p></div></main>
+<dialog id="victoryDialog" aria-labelledby="victoryTitle" aria-describedby="victoryMessage"><div id="victoryArt" aria-hidden="true"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="trophy">🏆</span></div><h3 id="victoryTitle">You Win!</h3><p id="victoryMessage">Congratulations! You completed all 10 levels.</p><div class="scoreActions"><button type="button" id="victoryClose" class="quizButton">Take the Quiz</button><button type="button" id="victoryDismiss" class="scoreClose">Close</button></div></dialog>
+<div id="characterPicker" role="dialog" aria-modal="true" aria-labelledby="characterTitle" hidden><h2 id="characterTitle">Choose your character</h2><p>Pick a cell to join your journey.</p><div class="characterChoices"><button class="characterChoice" data-character="0"><span class="characterIcon" aria-hidden="true" data-mark="●" style="--cell:#14b8b4"></span>Sino</button><button class="characterChoice" data-character="1"><span class="characterIcon" aria-hidden="true" data-mark="ϟ" style="--cell:#ef7b70"></span>Volt</button><button class="characterChoice" data-character="2"><span class="characterIcon" aria-hidden="true" data-mark="+" style="--cell:#a98ae8"></span>Ion</button><button class="characterChoice" data-character="3"><span class="characterIcon" aria-hidden="true" data-mark="✦" style="--cell:#f0b73e"></span>Spark</button><button class="characterChoice" data-character="4"><span class="characterIcon" aria-hidden="true" data-mark="⋮" style="--cell:#6bb6ee"></span>Axon</button></div></div>
+<style>
+#about{position:fixed;top:0;right:0;bottom:0;left:0;z-index:5;background:var(--cream);color:var(--wine);display:flex;flex-direction:column;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+#about[hidden]{display:none}
+#bar{flex:none;display:flex;align-items:center;justify-content:space-between;background:var(--wine);color:var(--cream);padding:max(8px,env(safe-area-inset-top)) 16px 8px}
+#bar h2{font:400 26px/1.1 'Lilita One',Nunito,sans-serif;margin:0}
+#shut{background:var(--sun);color:var(--wine);font-weight:800;border-radius:12px;height:44px;padding:0 18px}
+#tabs{flex:none;display:flex;background:var(--wine);padding:0 8px}
+#tabs button{flex:1;background:none;height:46px;padding:0 4px;font-weight:800;border-radius:12px 12px 0 0;color:var(--rose)}
+#tabs [aria-selected=true]{background:var(--cream);color:var(--wine)}
+#pages{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:22px 16px 48px}
+#pages button,#pages summary{touch-action:manipulation}
+#pages section{max-width:680px;margin:0 auto}#pages section[hidden]{display:none}
+#pages h3{font:400 23px/1.15 'Lilita One',Nunito,sans-serif;margin:30px 0 8px;color:#8c1f45}#pages h3:first-child{margin-top:0}
+#pages p,#pages li{margin:0 0 10px;font-size:16.5px;line-height:1.5}#pages ul{padding-left:20px;margin:0 0 10px}
+#pages a{color:#0a6a6a;font-weight:800}
+#pages .in{background:#fbd9cf;border-radius:12px;padding:10px 14px}
+#pages .pl{background:var(--teal);color:#fff;font-weight:800;border-radius:12px;min-height:44px;padding:0 16px;background:#0a7d7d;flex:none;margin-bottom:22px}#pages .row .pl{margin:0}
+#pages .row{display:flex;align-items:center;justify-content:space-between;border-top:2px solid #f0c9bd;padding:12px 0}#pages .row p{margin:0;padding-right:14px}
+#pages details{background:#fbd9cf;border-radius:12px;padding:0 14px;margin:0 0 14px}#pages summary{font-weight:800;padding:11px 0;cursor:pointer}
+#pages svg.ap{width:100%;max-width:520px;height:auto;display:block;margin:6px 0 14px}
+#ringbox{background:var(--wine);color:var(--cream);border-radius:18px;padding:16px;margin:12px 0 16px}
+#ringc{display:block;width:240px;height:240px;margin:0 auto}
+#ringbox label{display:block;font-weight:800;margin-top:10px}#ringbox input{width:100%;height:36px;accent-color:#ffd447;touch-action:pan-y}
+#scoreDialog,#victoryDialog{width:min(90vw,380px);border:0;border-radius:22px;padding:30px 24px;background:#fff4dc;color:#4a0f2a;text-align:center;box-shadow:0 16px 50px #27051688}#scoreDialog::backdrop,#victoryDialog::backdrop{background:rgba(35,8,24,.75)}#scoreDialog h3,#victoryDialog h3{font:400 34px/1.1 'Lilita One',Nunito,sans-serif;margin:12px 0}#scoreDialog p,#victoryDialog p{margin:8px 0 20px}#scoreArt,#victoryArt{position:relative;height:94px;display:flex;align-items:center;justify-content:center}#scoreArt[hidden]{display:none}#scoreArt .trophy,#victoryArt .trophy{font-size:62px;position:relative;z-index:1}#scoreArt .star,#victoryArt .star{position:absolute;font-size:32px;color:#e9ae21}#scoreArt .star:nth-child(1),#victoryArt .star:nth-child(1){transform:translate(-75px,2px) rotate(-18deg)}#scoreArt .star:nth-child(2),#victoryArt .star:nth-child(2){transform:translate(0,-37px)}#scoreArt .star:nth-child(3),#victoryArt .star:nth-child(3){transform:translate(75px,2px) rotate(18deg)}.scoreActions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.scoreClose{background:#6d1a38;color:white;border-radius:12px;padding:12px 20px;font-weight:800}
+#quizDialog{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--cream);color:var(--wine);overflow:hidden}#quizDialog::backdrop{background:rgba(35,8,24,.75)}#quizHeader{display:flex;align-items:center;justify-content:space-between;background:var(--wine);color:var(--cream);padding:12px 20px}#quizHeader h2{font:400 26px/1.1 'Lilita One',Nunito,sans-serif;margin:0}#quizHeader #quizClose{background:var(--sun);color:var(--wine)}#quizPages{height:calc(100% - 70px);overflow-y:auto;touch-action:pan-y;padding:22px 16px 48px}#quizPages section{max-width:680px;margin:auto}#quizPages h3{font:400 23px/1.15 'Lilita One',Nunito,sans-serif;color:#8c1f45}#quizPages p{font-size:16.5px;line-height:1.5}
+#quizForm[hidden],#quizIntro[hidden],#quizResults[hidden],#quizRetake[hidden]{display:none} .quizButton{background:var(--teal);color:white;border-radius:12px;padding:12px 20px;font-weight:800;touch-action:manipulation}.quizButton:disabled{opacity:.5;cursor:not-allowed}.quizQuestion{border:1px solid #d7b5b7;border-radius:14px;margin:18px 0;padding:14px}.quizQuestion legend{font-weight:800;padding:0 5px}.quizQuestion label{display:flex;align-items:flex-start;gap:10px;padding:8px;border-radius:8px;cursor:pointer}.quizQuestion label:hover{background:#f7e6dc}.quizQuestion input{accent-color:#0b8181;margin-top:5px;flex:none}.quizFeedback{border-left:4px solid #0b8181;margin:12px 0;padding:4px 12px}.quizFeedback.wrong{border-color:#bc4555}
+#ringbox p{margin:10px 0 0;min-height:3em}#again{background:var(--sun);color:var(--wine);font-weight:800;border-radius:12px;height:44px;padding:0 16px;margin-top:10px}
+</style>
+<div id="about" role="dialog" aria-modal="true" aria-label="About Introduction to Bioelectricity" hidden>
+<div id="bar"><h2>About the game</h2><button id="shut">Close</button></div>
+<div id="tabs" role="tablist"><button role="tab" id="t0">Play</button><button role="tab" id="t1">Levels</button><button role="tab" id="t2">Concepts</button></div>
+<div id="pages">
+<section role="tabpanel" aria-labelledby="t0"><h3>The idea</h3><p>Introduction to Bioelectricity is a platform game set inside a heart. You guide Sino, a pacemaker cell, across tissue that behaves like real heart muscle: it fires, recovers, and only then can fire again. Most tissue holds you only while it is excited.</p>
+<svg class="ap" viewBox="0 0 400 218" role="img" aria-label="An action potential over time, divided into excited, refractory and resting phases, each shown with its game tile"><rect x="46" y="8" width="162" height="150" fill="#ffe08a"/><rect x="208" y="8" width="96" height="150" fill="#a9c6ec"/><path d="M4 140H46L52 28Q57 46 84 46 140 48 172 84 202 122 236 134 262 140 396 140" fill="none" stroke="#4a0f2a" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round"/><g font-family="Nunito,sans-serif" font-weight="800" font-size="16.500" fill="#4a0f2a" text-anchor="middle"><text x="116" y="116">Excited</text><text x="256" y="32">Refractory</text><text x="351" y="124">Resting</text><text x="127" y="212">Holds you</text><text x="256" y="212">Blocked</text><text x="351" y="212">Ready</text></g><rect x="105" y="168" width="44" height="24" rx="7" fill="#ff9d3a" stroke="#a63c10" stroke-width="2"/><rect x="234" y="168" width="44" height="24" rx="7" fill="#2b5fa8"/><rect x="329" y="168" width="44" height="24" rx="7" fill="#fffaf0" stroke="#4a0f2a" stroke-width="2" stroke-dasharray="4 3"/></svg>
+<h3>Controls</h3><ul><li><b>Touch:</b> arrows to run, Jump to jump, Pace to stimulate the nearest cell. Hold Jump to go higher.</li><li><b>Keyboard:</b> Left and Right arrow keys to run, Up arrow to jump, Space to pace, Escape for the menu.</li><li>In boss fights the Pace button can become Shock, Burn, Lyse, or Ablate.</li></ul>
+<h3>Capsules</h3><ul><li><b>+ Hypertrophy:</b> you grow and survive one hit.</li><li><b>K, potassium channel blocker:</b> action potentials last longer for 12 seconds.</li><li><b>E, epinephrine:</b> you run faster and jump higher for 10 seconds.</li><li><b>t, tPA:</b> five doses to dissolve clot in level 8.</li><li><b>⚡ PFA charge:</b> temporary power for the pulse puzzle in level 10.</li></ul>
+<h3>Extra lives</h3><p>Collect a heart to gain one extra life. Hearts appear in different places each time a level starts.</p><h3>Calcium</h3><p>Each calcium raises your jump, up to a load of 6. Above 6, Sino fires nearby tissue on his own. Each Pace spends one.</p>
+<h3>The strip at the top</h3><p>The strip shows a simplified electrical tracing. Each jump adds a QRS-shaped game cue. In level 10, the underlying simulated ECG changes when the isolation puzzle is complete.</p>
+</section>
+<section role="tabpanel" aria-labelledby="t1" hidden><h3>Ten levels</h3><div class="row"><p><b>1. Atrium</b><br>Pacing, refractoriness, scar, ectopic beats, and a reentry loop</p></div><div class="row"><p><b>2. The rotor</b><br>Colliding waves and a spiral wave, stopped by an ablation line</p></div><div class="row"><p><b>3. Purkinje network</b><br>Fast fibers, one-way block, long QT tissue, fibrillation, and defibrillation</p></div><div class="row"><p><b>4. Beating ventricle</b><br>Contraction, calcium, and heart valves</p></div><div class="row"><p><b>5. Gap junctions</b><br>Cell-to-cell coupling, ephaptic coupling, and rerouted waves</p></div><div class="row"><p><b>6. Alternans</b><br>Long and short beats, in phase and out of phase</p></div><div class="row"><p><b>7. AV node</b><br>Wenckebach block and accessory pathways</p></div><div class="row"><p><b>8. Coronary artery and ischemia</b><br>Plaque, oxygen supply, slowed conduction, and a clot</p></div><div class="row"><p><b>9. The activation pathway</b><br>Follow a beat around fibrosis and past an ectopic focus</p></div><div class="row"><p><b>10. Pulsed-field ablation</b><br>Find the pulse order and isolate an AF trigger</p></div></section>
+<section role="tabpanel" aria-labelledby="t2" hidden><h3>Try it: when does reentry survive?</h3><p>A wave keeps circling only if its wavelength fits inside the circuit with room to spare. Change the tissue and see.</p>
+<div id="ringbox"><canvas id="ringc" role="img" aria-label="A wave of excitation circling a ring of cells"></canvas><label for="rp">Refractory period <span id="rpv"></span></label><input id="rp" type="range" min="1" max="5" step="0.1" value="2.4"><label for="cv">Conduction velocity <span id="cvv"></span></label><input id="cv" type="range" min="4" max="20" step="1" value="10"><p id="rmsg" role="status"></p><button id="again">Start a new wave</button></div>
+<h3>Excitability and the action potential</h3><p>A heart cell at rest is polarized. A stimulus above threshold opens sodium channels and triggers an action potential, which is all or none. In a ventricular cell it lasts about 0.25 to 0.3 seconds, because calcium entering the cell holds the plateau until potassium current repolarizes it.</p><p class="in"><b>In the game:</b> Tissue holds Sino only while it is excited. The platform's life is the action potential, slowed about sevenfold.</p><h3>Conduction</h3><p>An excited cell passes current to its neighbors and brings them to threshold, so activation travels as a wave. Speed depends on sodium current, on coupling between cells, and on tissue structure.</p><p class="in"><b>In the game:</b> Pace one cell and watch the wave spread outward from it. Two waves that meet annihilate, because each runs into tissue the other has just used.</p><h3>Refractory period</h3><p>After firing, a cell cannot fire again until its sodium channels recover. Refractoriness keeps waves moving forward and protects the heart from being re-excited too soon.</p><p class="in"><b>In the game:</b> Blue tissue is refractory. Pacing it fails.</p><h3>Reentry</h3><p>A wave can circle an obstacle and re-excite the tissue it started from. It needs one-way block to start and a circuit longer than its wavelength, which is conduction velocity multiplied by refractory period. The recovered stretch between the wave's head and tail is the excitable gap.</p><p class="in"><b>In the game:</b> The loop in level 1 circulates on its own. A stimulus in the vulnerable window, just behind the tail, blocks in one direction, collides with the wave in the other, and terminates it.</p><h3>Spiral waves and ablation</h3><p>In a sheet of tissue, a broken wave can curl into a spiral, or rotor, that turns around a core. Rotors can drive fast arrhythmias. Ablation makes scar that cannot conduct. A line from the core to a boundary leaves the wave no closed path around it.</p><p class="in"><b>In the game:</b> Three catheters complete the line and the rotor dies.</p><h3>Purkinje fibers and one-way block</h3><p>Purkinje fibers conduct at about 2 to 4 meters per second, compared with 0.3 to 1 in ventricular muscle, so both ventricles activate almost together. Block in one direction can occur where a thin fiber meets a large mass of muscle, or in damaged tissue.</p><p class="in"><b>In the game:</b> Thin cables carry the wave three times faster. Arrows mark one-way junctions.</p><h3>Drugs, long QT, and early afterdepolarizations</h3><p>Blocking potassium current prolongs the action potential and refractory period. That can close the excitable gap and stop reentry. In tissue that already repolarizes slowly, as in long QT syndrome, it can cause early afterdepolarizations and dangerous rhythms.</p><p class="in"><b>In the game:</b> The K capsule stops the loop in level 1 and throws sparks in the long QT tissue of level 3.</p><h3>Fibrillation and defibrillation</h3><p>In fibrillation, many irregular waves activate the heart with no coordination, and it stops pumping effectively. A strong shock activates or resets most of the tissue at once, so the waves have nowhere to go. A pacemaker can then take over.</p><p class="in"><b>In the game:</b> The shock fires every cell together. Silence follows, then a normal beat.</p><h3>Calcium and contraction</h3><p>Calcium entering during the action potential triggers a larger release from the sarcoplasmic reticulum, and that calcium drives contraction. With too much calcium stored, the cell can release it spontaneously, which causes delayed afterdepolarizations and extra beats.</p><p class="in"><b>In the game:</b> Calcium raises Sino's jump and the ventricle's throw. Above 6, he fires on his own.</p><h3>Gap junctions and ephaptic coupling</h3><p>Gap junctions are channels that connect neighboring cells directly. Cells may also influence each other through the electric field in the narrow cleft between them. This is called ephaptic coupling. It is supported by modeling and a growing set of experiments, and its role in the intact heart is an active research question.</p><p class="in"><b>In the game:</b> Switches open and close junctions. A wave crosses a narrow cleft with no junction, after a delay.</p><h3>Alternans</h3><p>When the heart beats fast, a short recovery makes the next action potential short, which gives the one after it more time to recover. Long and short beats then alternate. If regions alternate out of phase, the differences in refractoriness can block waves and start reentry.</p><p class="in"><b>In the game:</b> Gold beats (L) are long and pink beats (S) are short. One bridge has its two halves out of phase, with scar between them.</p><h3>The AV node and Wenckebach block</h3><p>The AV node conducts slowly, which gives the atria time to finish filling the ventricles. In Wenckebach block, also called Mobitz type I, each beat takes longer to cross until one fails. The node then recovers and the cycle repeats.</p><p class="in"><b>In the game:</b> The number on the node counts beats. X marks the dropped one, and the gate opens.</p><h3>Accessory pathways</h3><p>Some people are born with an extra muscle connection between atria and ventricles, as in Wolff-Parkinson-White syndrome. It can activate the ventricle early and support reentry. Electrophysiologists find it by mapping where the ventricle activates first, then ablate it.</p><p class="in"><b>In the game:</b> The floor sparks first beneath the hidden pathway. Burn there, three times.</p><h3>Ischemia</h3><p>Without enough blood flow, cells lose ATP, and extracellular potassium and acidity rise. Action potentials shorten and conduction slows, which favors reentry. Restoring flow is the treatment. tPA dissolves clot by activating plasmin.</p><p class="in"><b>In the game:</b> Beats shorten and slow as oxygen falls, and red cells restore them.</p>
+<h3>Cardiac activation</h3><p>A normal beat travels from the SA node through the atria, AV node, bundle of His, bundle branches, and Purkinje fibers to the ventricles. Scar can block conduction, and an ectopic focus can trigger an extra beat.</p><p class="in"><b>In the game:</b> Follow the wave, cross the scar, and avoid the ectopic focus. The E capsule speeds Sino, SA-node firing, and AV-node conduction.</p>
+<h3>Pulsed-field ablation</h3><p>Pulsed-field ablation uses electric fields to create nonconducting lesions through electroporation. For atrial fibrillation, a common goal is to electrically isolate triggers near the pulmonary veins.</p><p class="in"><b>In the game:</b> Collect a temporary PFA charge and work out the order of four targets to complete an isolation ring. The starred target changes each time: start there, then its opposite, then the smaller remaining number. The simulated ECG changes from an irregular rhythm to a regular rhythm when isolation is complete.</p></section>
+
+</div></div>
+<dialog id="quizDialog" aria-labelledby="quizTitle"><div id="quizHeader"><h2 id="quizTitle">Bioelectricity quiz</h2><button type="button" id="quizClose" class="scoreClose">Close</button></div><div id="quizPages"><section><h3>Bioelectricity quiz</h3><p>Test your understanding with one question from each of the ten levels. Answer all ten to see your score and explanations.</p><div id="quizIntro"><button type="button" id="quizStart" class="quizButton">Start quiz</button></div><form id="quizForm" hidden><div id="quizQuestions"></div><p id="quizProgress" role="status" aria-live="polite"></p><button type="submit" id="quizSubmit" class="quizButton" disabled>Submit answers</button></form><div id="quizResults" hidden aria-live="polite"></div><button type="button" id="quizRetake" class="quizButton" hidden>Retake quiz</button><dialog id="scoreDialog" aria-labelledby="scoreStatus" aria-describedby="scoreSummary"><div id="scoreArt" aria-hidden="true"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="trophy">🏆</span></div><h3 id="scoreStatus"></h3><p id="scoreSummary"></p><div class="scoreActions"><button type="button" id="scoreClose" class="scoreClose">Close</button><button type="button" id="scoreRetake" class="quizButton">Retake quiz</button></div></dialog></section></div></dialog>
+<style>
+#deck{flex:none;display:flex;justify-content:space-between;align-items:center;padding:16px 16px max(18px,env(safe-area-inset-bottom));background:var(--wine)}
+#deck div{display:flex}#deck button+button{margin-left:10px}
+#deck button{width:72px;height:72px;border-radius:22px;background:var(--deep);box-shadow:0 5px 0 #2c0718;font-weight:800;display:grid;place-items:center}
+#deck #bp{background:var(--sun);color:var(--wine);box-shadow:0 5px 0 #b97a10}
+#deck #bj{background:var(--teal);color:#fff;box-shadow:0 5px 0 #076060}
+#deck button.on{transform:translateY(4px);box-shadow:none}
+#deck svg{width:30px;fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+#keys{display:none;margin:0;padding:10px 16px;text-align:center;font-size:15px;flex:none}
+@media(hover:hover) and (pointer:fine) and (min-width:600px){#deck{display:none}#keys{display:block}}
+@media(max-height:480px) and (orientation:landscape){#deck{position:absolute;left:0;right:0;bottom:0;background:none;pointer-events:none}#deck button{pointer-events:auto;opacity:.82}}
+</style>
+<div id="deck"><div><button id="bl" aria-label="Left"><svg viewBox="0 0 30 30"><path d="M19 5 9 15l10 10"/></svg></button><button id="br" aria-label="Right"><svg viewBox="0 0 30 30"><path d="m11 5 10 10-10 10"/></svg></button></div><div><button id="bp">Pace</button><button id="bj">Jump</button></div></div>
+<p id="keys">Left/Right arrows to run. Up arrow to jump. Space to pace.</p>
+<script>
+{
+const $=i=>document.getElementById(i);
+/* ---------- Level: text grids, bottom-aligned ----------
+ H K A vesicles (hypertrophy, K channel blocker, epinephrine)
+ F Purkinje fiber (fast)  < > one-way junctions  Q long QT tissue
+ M contracting muscle  V valve  D dropped-beat gate  1-3 closed and 4-6 open gap junctions  a b switches  N narrow cleft
+ Y y alternans tissue (opposite phase)  t AV fiber  n AV node  u solid conducting floor  k hidden pathway  O ischemic tissue  r red cell  % clot  L tPA
+ s sheet tissue  z sheet tissue with an ablation catheter  I scar ledge in the sheet
+ # muscle  X scar (solid, does not conduct)  T tissue  P pacemaker tissue
+ R reentry-loop tissue  o calcium  e ectopic cell  S start  C checkpoint  G goal */
+const touch=matchMedia('(pointer:coarse)').matches;
+const L1=[
+{hint:'Run right. Hold Jump to go higher.',rows:[
+'...........ooo......',
+'...........###......',
+'.S.........###......',
+'####################',
+'####################']},
+{hint:'A pacemaker fires here about every 3 seconds. Cross while the tissue is lit.',rows:[
+'....o..o..o....',
+'...............',
+'.C.............',
+'##PTTTTTTTTTT##',
+'##...........##']},
+{hint:'Bump the vesicle from below for a capsule. Land on ectopic cells to stop them.',rows:[
+'....H.ooo.........',
+'..................',
+'.C.........e......',
+'##################',
+'##################']},
+{hint:'No pacemaker here. Press Pace'+(touch?'':' (Space)')+' at the edge to launch your own wave.',rows:[
+'.....o...o...o....',
+'..................',
+'.C................',
+'##TTTTTTTTTTTTTT##',
+'##..............##']},
+{hint:'Scar does not conduct. Stand on it and pace the far side.',rows:[
+'....o..o...oo...o..o....',
+'........................',
+'.C......................',
+'##TTTTTTTTXXXTTTTTTTTT##',
+'##........###.........##']},
+{hint:'Ectopic cells also fire. Recovering tissue, in blue, will not respond to you.',rows:[
+'.....o....o..........',
+'.....................',
+'.C...............e...',
+'##TTTTTTTTTTT########',
+'##...........########']},
+{hint:'Climb with the wave.',rows:[
+'................o.....K.......',
+'.............o................',
+'..........o........C......e...',
+'.......o......TTTT############',
+'...........TTTT...############',
+'........TTTT......############',
+'.C...TTTT.........############',
+'##TTTT............############',
+'##................############']},
+{view:21.5,mid:10,hint:'Reentry: this wave circles on its own. Step on just behind its front. A well-timed Pace can terminate it.',rows:[
+'...o...o...o...o....',
+'....................',
+'.C..................',
+'##RRRRRRRRRRRRRRRR##',
+'##R..............R##',
+'##R..............R##',
+'##R..............R##',
+'##R..............R##',
+'##RRRRRRRRRRRRRRRR##']},
+{hint:'The AV node is ahead.',rows:[
+'.C......................',
+'#####...................',
+'#####.....o.o...........',
+'########................',
+'########.......e.....G..',
+'########################',
+'########################']}];
+const L2=[
+{hint:'Level 2. Vesicles refill, so you can come back for another capsule.',rows:[
+'......H.......o..o...',
+'.....................',
+'.S..........e....e...',
+'#####################',
+'#####################']},
+{hint:'Two waves annihilate where they meet. The far side lights first and recovers first, so jump the end.',rows:[
+'....o..o....o..o....',
+'....................',
+'.C..................',
+'##PTTTTTTTTTTTTTTP##',
+'##................##']},
+{hint:'This wall is too high for a normal jump. Epinephrine raises speed and jump height.',rows:[
+'...............o...o...o...o..........',
+'......................................',
+'......................................',
+'..........####TTTTTTTTTTTTTTTTTTTT####',
+'.....A....####....................####',
+'..........####....................####',
+'.C........####....................####',
+'##############....................####',
+'##############....................####']},
+{hint:'Take a capsule before the rotor.',rows:[
+'###.....................',
+'###.............H.......',
+'######.o.o.o.o.o........',
+'######........e.........',
+'########################',
+'########################']},
+{view:25,mid:14,tall:19,boss:true,hint:'The rotor. Climb with its arm from ledge to ledge and touch all 3 catheters to burn a line from its core to the edge.',rows:[
+'....ssssssssssssssssssss......',
+'....ssssssssssssssssssss......',
+'....ssssssssssssssssssss......',
+'....sssssssssssssszsssss......',
+'....ssssIIIssssssIIIssss......',
+'....ssssssssssssssssssss......',
+'....ssssssssXXXXssssssss......',
+'....sszsssssXXXXssssssss......',
+'....sIIIssssXXXXssssIIIs......',
+'....ssssssssXXXXssssssss......',
+'....ssssssssssssssssssss......',
+'....ssssssssssssssszssss......',
+'....sssIIIssssssssIIIsss......',
+'..A.ssssssssssssssssssss......',
+'....ssssssssssssssssssss......',
+'.C..ssssssssssssssssssss..G...',
+'##############################',
+'##############################']}];
+const L3=[
+{hint:'Level 3. Purkinje fibers carry the wave three times faster than muscle. Go as soon as you pace.',rows:[
+'.........o..o..o..........',
+'..........................',
+'.S........................',
+'######FFFFFFFFFFFF########',
+'######............########']},
+{hint:'One-way junction: waves pass only in the direction of the arrow. The fiber above brings the wave around.',rows:[
+'.....o....o....o...',
+'...................',
+'..FFFFFFFFFFFFFFF..',
+'..F.............F..',
+'.CF.............F..',
+'##TTTTTTT<TTTTTTT##',
+'##...............##']},
+{hint:'The junction shields the near side from the ectopic cell. The far side is his.',rows:[
+'.....o....o....o........',
+'........................',
+'.C.................e....',
+'##TTTTTTT>TTTTTTT#######',
+'##...............#######']},
+{hint:'A long fiber. The K channel blocker makes it easier, but look at what comes next.',rows:[
+'.....K........o....o....o...',
+'............................',
+'.C..........................',
+'########FFFFFFFFFFFFFFFFF###',
+'########.................###']},
+{hint:'Long QT tissue. With the K channel blocker still active, its beats throw sparks. Wait for it to wear off.',rows:[
+'.....o....o.......',
+'..................',
+'.C................',
+'##QQQQQQQQQQQQ####',
+'##............####']},
+{hint:'Take a capsule before the last fight.',rows:[
+'......H.......A.........',
+'........................',
+'.C.........e.......e....',
+'########################',
+'########################']},
+{view:26,mid:15,tall:15,fib:true,hint:'Fibrillation. Collect all 4 charges from the ledges, stand on a ledge, then press Shock.',rows:[
+'....ssssssssssssssssssssss......',
+'....ssssssssssssszssssssss......',
+'....sssszsssssssIIIsssssss......',
+'....sssIIIssssssssssssssss......',
+'....ssssssssssssssssssszss......',
+'....ssssssssszssssssssIIIs......',
+'....ssssssssIIIsssssssssss......',
+'....ssssssssssssssssssssss......',
+'....ssssssssssssssssssssss......',
+'....ssIIIsssssssssIIIsssss......',
+'.C..ssssssssssssssssssssss...G..',
+'####ssssssssssssssssssssss######',
+'####......................######']}];
+const L4=[
+{p:"M",cl:3.2,hint:"Level 4. This muscle always holds you, but it contracts. It glows just before each beat. Stand on it, or press Jump right on the beat, and it throws you.",rows:[
+'........o.o.o.........',
+'......................',
+'..............########',
+'..............########',
+'..............########',
+'..............########',
+'.S............########',
+'######PMMMMMMM########',
+'######################']},
+{p:"M",cl:3.2,hint:"Let the beat launch you across the gaps.",rows:[
+'####..........o........o........o.......',
+'####....................................',
+'####....................................',
+'####....................................',
+'####..C.................................',
+'########PMMM.....PMMM.....PMMM.....#####',
+'########...........................#####']},
+{p:"M",cl:3.2,hint:"Calcium makes each contraction stronger. There is more on the high ledge.",rows:[
+'........oooo..................',
+'........IIII..................',
+'..............................',
+'..............................',
+'..................H...........',
+'..............................',
+'.C...................e....e...',
+'#####PMMMMMMMM################',
+'##############################']},
+{p:"M",cl:2.8,hint:"Valves snap shut with each beat. Go through as soon as one opens.",rows:[
+'...........#..........',
+'...........#..........',
+'...........#..........',
+'...........#..........',
+'...........V..........',
+'...........V..........',
+'...........V..........',
+'...........V..........',
+'...........V..........',
+'.C.........V..........',
+'####PMMMM#############',
+'######################']},
+{p:"M",cls:[2.8, 2.3, 1.9],kind:"valve",tense:1,hint:"Three valves, each beating faster than the last. Back pressure pushes you away while they are shut.",rows:[
+'..........#.........#.........#.........',
+'..........#.........#.........#.........',
+'..........#.........#.........#.........',
+'..........#.........#.........#.........',
+'..........V.........V.........V.........',
+'.....o....V....o....V....o....V.........',
+'..........V.........V.........V.........',
+'..........V.........V.........V.........',
+'..........V.........V.........V.........',
+'.C........V.........V.........V.....G...',
+'####PMMM######PMMM######PMMM############',
+'########################################']}];
+const L5=[
+{hint:"Level 5. The gap junction is closed, so the wave stops there. Step on the switch behind you to open it.",rows:[
+'..........o..o..o.......',
+'........................',
+'.a..S...................',
+'#######PTTTT1TTTTTT#####',
+'#######............#####']},
+{hint:"Narrow clefts. There is no junction, but the electric field carries the wave across after a delay. Jump the gaps.",rows:[
+'......o....o............',
+'........................',
+'.C..................e...',
+'##PTTTNTTTTNTTTT########',
+'##..............########']},
+{hint:"These switches open one junction and close the other. Cross to the scar, then reroute the wave through the fiber above.",rows:[
+'.....o...o...o........',
+'......................',
+'..FFFFFFFFFFFFFFF.....',
+'..F.............F.....',
+'..F.............1.....',
+'aCF......a......F.....',
+'##P4TTTTTXXTTTTTT#####',
+'##.......##......#####']},
+{hint:"Take a capsule before the runaway waves.",rows:[
+'.........o.o...........###',
+'......H.......A........###',
+'....................######',
+'.C........e....e....######',
+'##########################',
+'##########################']},
+{view:21.4,kind:"rings",tense:1,hint:"Two runaway waves. Each switch breaks one of the loops. Trap both waves in a dead end.",rows:[
+'......o...o...o...........o...o...o.............',
+'................................................',
+'.C..................b...................a....G..',
+'##RRRRRRRRRRRRRRRR####RRRRRRRRRRRRRRRR##########',
+'##R..............R####R..............R##########',
+'##R..............R####R..............R##########',
+'##R..............R####R..............R##########',
+'##R..............R####R..............R##########',
+'##RRRRRR4RRRRRRRRR####RRRRRR5RRRRRRRRR##########',
+'##................####................##########']}];
+const L6=[
+{p:"Y",cl:3.4,alt:[2.7, 1.0],hint:"Level 6. Long beats (gold) alternate with short ones (pink). The dial shows the next beat. Let it fill on L, then run as the bridge turns gold.",rows:[
+'.........o..o..o........',
+'........................',
+'...S....................',
+'######PYYYYYYYYYYYYY####',
+'######..............####']},
+{hint:"Epinephrine helps you beat a short one.",rows:[
+'............o.o.......',
+'.....A................',
+'......................',
+'.C........e.....e.....',
+'######################',
+'######################']},
+{p:"Y",cl:3.4,alt:[2.7, 1.0],hint:"Out of phase: when one half is gold, the other is pink. Cross to the scar on gold, stop, then wait for gold on the second half.",rows:[
+'........o.....o....o........',
+'............................',
+'.C..........................',
+'#####PYYYYYYYXXXPyyyyyy#####',
+'#####........XXX.......#####']},
+{hint:"The pacemaker is close.",rows:[
+'.........o.o........',
+'......H.............',
+'....................',
+'.C............e.....',
+'####################',
+'####################']},
+{kind:"pace",tense:1,alt:[2.4, 1.0],view:21.4,hint:"The runaway pacemaker. Cross on a long beat and land on him. Each hit makes him faster.",rows:[
+'............o....o..............',
+'................................',
+'.C............................G.',
+'########YYYYYYYYYYYYYY##########',
+'########..............##########']}];
+const L7=[
+{p:"t",cl:2.6,hint:"Level 7. The AV node delays each beat more than the last, then drops one, marked X. The gate opens on the X and stays open until the next beat arrives.",rows:[
+'..Pttnttttttttt.......',
+'..............D.......',
+'..............D.......',
+'.......o.o....D.......',
+'..............D.......',
+'.S............D.......',
+'######################',
+'######################']},
+{p:"t",cl:2.6,hint:"Three gates on one node. Wait close to each gate and go on the X.",rows:[
+'..Pttntttttttttttttttttttttttt....',
+'............D.......D.......D.....',
+'............D..o.o..D..o.o..D.....',
+'............D.......D.......D.....',
+'............D.......D.......D.....',
+'.C..........D...e...D...e...D.....',
+'##################################',
+'##################################']},
+{hint:"Take a capsule. The next circuit has a hidden shortcut.",rows:[
+'........o.o.............',
+'......H.......A.........',
+'........................',
+'.C.........e......e.....',
+'########################',
+'########################']},
+{p:"t",cl:3.2,node:1.7,kind:"kent",tense:1,view:26,mid:16.5,hint:"Hidden pathway: 1 of these 5 sheaths conducts. On each beat, the floor sparks first beneath it. Stand there and press "+(touch?"Burn.":"X."),rows:[
+'...Pttttttttttttttttttttttttt.......',
+'...t....k....k....k....k...k........',
+'...t....k....k....k....k...k........',
+'...n....k....k....k....k...k........',
+'...t....k.o..k.o..k.o..k...k........',
+'...t....k....k....k....k...k........',
+'.C.t....k....k....k....k...k.....G..',
+'###uuuuuuuuuuuuuuuuuuuuuuuuuu#######',
+'####################################']}];
+const L8=[
+{p:"O",ox:0.4,hint:"Level 8. Coronary plaque narrows the artery: jump over it. Carry a red cell to the ischemic tissue ahead; low oxygen slows conduction.",rows:[
+'######################################',
+'......................................',
+'......................o...o...........',
+'......................................',
+'............pp........................',
+'.S..........pp.....r..................',
+'####################POOOOOOOOOOO######',
+'####################............######']},
+{p:"O",ox:1,hint:"When the wave is slow, stay behind its front.",rows:[
+'.........o..o............o..o..o........',
+'........................................',
+'.C.r..............r.....................',
+'#####POOOOOOOOOOO####POOOOOOOOOOOOO#####',
+'#####............####..............#####']},
+{hint:"Take a capsule before the clot.",rows:[
+'.........o.o............',
+'......H........A........',
+'........................',
+'.C..........e......e....',
+'########################',
+'########################']},
+{p:"O",ox:1,kind:"clot",tense:1,hint:"The clot. Bump the vesicle for 5 doses of tPA, cross over, and press Lyse beside the clot until its meter is empty. It slowly grows back.",rows:[
+'...........................#####........',
+'...........................#####........',
+'...........................#####........',
+'...........................#####........',
+'...........................%%%%%........',
+'...........................%%%%%........',
+'.............o...o.........%%%%%........',
+'.....L.....................%%%%%........',
+'...........................%%%%%........',
+'.C......r..................%%%%%.....G..',
+'##########POOOOOOOOOO###################',
+'##########...........###################']}];
+const APD=1.8,RP=1.0,DELAY=.09,MARGIN=.25,CL=3.2,DRUG=.8;
+/* Calcium load: each ion raises the jump up to SAFE; above it, spontaneous release fires nearby tissue */
+const SAFE=6,BOOST=.015;
+/* The sheet conducts slower and recovers sooner, so a rotor fits in it */
+const SH={A:1.3,R:.8,D:.14,M:.15,T:2.8};
+/* Fibrillating sheet: short wavelength, with a random refractory period on every beat so waves break */
+const FIB={A:.95,R:.35,D:.13,M:.08};
+// Level 9: one continuous conducting path; the two bundle branches and
+// Purkinje network are represented as a single fast lane for gameplay.
+const L9=[
+ {hint:'Level 9: Follow the SA node’s wave. Jump under the vesicle for epinephrine. The safety floor catches slips.',cl:5.0,rows:[
+ '....A...o........',
+ '.................',
+ '.S...............',
+ '##PTTTTTTTTTTTTTT',
+ '##...............']},
+ {hint:'Atrial fibrosis: scar does not conduct. The wave takes the upper path around it; jump over the scar.',rows:[
+ '...o...o...o....',
+ '.....TTTTTT.....',
+ '.C...T....T.....',
+ 'TTTTTTXXXXTTTTTT',
+ '................']},
+ {hint:'AV node: conduction slows here. Wait for the wave before crossing; this delay helps the ventricles fill.',rows:[
+ '...o...o...o....',
+ '................',
+ '.C..............',
+ 'TTTTTTdTTTTTTTTT',
+ '................']},
+ {hint:'Bundle of His: the impulse leaves the AV node and enters the ventricular conduction system.',rows:[
+ '....o...o.......',
+ '................',
+ '.C..............',
+ 'TTTFFFFFFFFFFFFF',
+ '................']},
+ {hint:'Bundle branches: this lane represents both branches. An ectopic focus fires extra waves; jump on it to stop it.',rows:[
+ '........e.......',
+ '.......###......',
+ '.C..............',
+ 'FFFFFFFFFFFFFFFF',
+ '................']},
+ {hint:'Purkinje fibers: fast conduction distributes activation throughout the ventricles.',rows:[
+ '....o...o.......',
+ '................',
+ '.C..............',
+ 'FFFFFFFFFFFFFFFF',
+ '................']},
+ {p:'M',cl:3.8,hint:'Ventricles: depolarization triggers contraction. Ride the beat toward the exit.',rows:[
+ '....o...o.............',
+ '......................',
+ '.C.................G..',
+ 'MMMMMMMMMMMMMM########',
+ '..............########']}
+];
+// Level 10: the four numbered ground markers correspond to segments of a
+// schematic isolation ring. Their order is a gameplay puzzle.
+const L10=[
+ {hint:'Level 10: Irregular atrial waves can be triggered near pulmonary veins. Find the PFA charge ahead.',rows:[
+ '.......o...o........',
+ '....................',
+ '.S..................',
+ '####################',
+ '####################']},
+ {kind:'pfa',view:30,mid:16,hint:'Bump the vesicle for PFA charge. At each numbered target press '+(touch?'Ablate':'Space to ablate')+'. Clue: star first, opposite next, then the smaller remaining number.',rows:[
+ '................................',
+ '....J...........................',
+ '................................',
+ '.C.....7....8....9....0......G..',
+ '#######T####T####T####T#########',
+ '################################']}
+];
+const LEVELS=[L1,L2,L3,L4,L5,L6,L7,L8,L9,L10];
+const KIND={T:{},R:{},F:{D:.03},'<':{},'>':{},Q:{A:2.2},M:{A:.5,R:1.2,D:.03,M:.1,hold:1,push:1},N:{D:.3,thin:1},Y:{R:.35,D:.05,M:.1},y:{R:.35,D:.05,M:.1},t:{A:.8,R:.6,D:.05,M:.1},n:{A:.8,R:.6,D:.05,M:.1},u:{A:.8,R:.6,D:.06,M:.1},d:{D:.55},k:{A:.8,R:.6,D:.05,M:.1,thin:1},O:{R:.6}};
+let sw,gates,plates,reds,clot,arena,skin=1;
+let lastPFAStart=0;
+function newPFAOrder(){const starts=[1,2,3,4].filter(n=>n!==lastPFAStart);const first=starts[Math.floor(Math.random()*starts.length)];lastPFAStart=first;const opposite=(first+1)%4+1;const remaining=[1,2,3,4].filter(n=>n!==first&&n!==opposite);return [first,opposite,...remaining]}
+let SEGS,H,W,g,segX,tis,ions,foes,cps,blocks,items,sites,shots,burn,boss,start,goal,tm,ring,extraLives=[],lv=1;
+const key=(x,y)=>(y+8)*4096+x;
+function build(n){lv=n;SEGS=n===11?hoSegs:LEVELS[n-1];skin=n===11?(SEGS[SEGS.length-1].skin||1):n===10?2:n===9?1:n;start=goal=null;const slow=n===11&&!ho.practice&&(hr(ho.hour)>=22||hr(ho.hour)<6)?1.15:1;sw={};gates=new Map();plates=[];reds=[];clot=[];arena=null;let np=0;H=Math.max(14,...SEGS.map(s=>s.rows.length+2));W=0;g=Array.from({length:H},()=>[]);segX=[];tis=[];ions=[];foes=[];cps=[];blocks=[];items=[];sites=[];shots=[];burn=[];boss=null;
+for(const s of SEGS){const w=Math.max(...s.rows.map(r=>r.length));segX.push(W);const core=[];s.o=s.ox;if(s.alt)s.al=s.alt.slice();
+ if(s.kind)arena={kind:s.kind,x:W,w,done:false,next:3,hp:3,t:0,paths:[],live:0,left:3,n:0,targets:[],order:s.kind==='pfa'?newPFAOrder():[],progress:0,spark:1};
+ for(let y=0;y<H;y++){const r=s.rows[y-(H-s.rows.length)]||'';for(let i=0;i<w;i++){const c=r[i]||'.',x=W+i;let t='.';
+  if('#XIp'.includes(c)){t=c;if(s.boss&&c==='X')core.push([x,y])}
+  else if('TPRF<>QMNYytndukO123456'.includes(c)){t=c;const j='123456'.indexOf(c),k=KIND[c==='P'?s.p||'T':j>=0?'T':c],A=n===9&&c==='F'?3.4:k.A||APD;
+   tis.push({x,y,c,a:1e3,A,A0:A,R:k.R||RP,D:k.D||DELAY,M:k.M||MARGIN,hold:k.hold,push:k.push,thin:k.thin,fired:true,next:.5,n:0,k:0,cl:c==='P'?(s.cls?s.cls[np++]:s.cl||CL)*slow:0,g:j>=0?j%3+1+10*segX.length:0,inv:j>=3,al:(c==='P'?s.p:c)==='Y'||c==='y'?s.al:null,node:s.node,o2:(c==='P'?s.p:c)==='O'?s:null});
+   if(c==='k'){let p=arena.paths.indexOf(x);if(p<0)p=arena.paths.push(x)-1;tis[tis.length-1].path=p}}
+  else if(c==='V'||c==='D'){t=c;if(!gates.has(x))gates.set(x,{x,y,c,y1:y,shut:true});gates.get(x).y1=y}
+  else if(c==='a'||c==='b')plates.push({x:x+.5,y:y+1,g:(c==='a'?1:2)+10*segX.length,in:false});
+  else if(c==='r')reds.push({x:x+.5,y:y+1,cool:0});
+  else if(c==='%'){t=c;clot.push({x,y,on:true})}
+  else if(c==='s'||c==='z'){t='s';tis.push({x,y,c:'s',a:1e3,A:SH.A,R:SH.R,D:SH.D,M:SH.M,fired:true});if(s.fib)Object.assign(tis[tis.length-1],{A:FIB.A,R:FIB.R,D:FIB.D,M:FIB.M,a:Math.random()*1.4,fired:false});if(c==='z')sites.push({x:x+.5,y:y+1,on:false})}
+  else if('HKALJ'.includes(c)){t='B';blocks.push({x,y,k:c,cool:0,b:0})}
+  else if(s.kind==='pfa'&&'7890'.includes(c))arena.targets.push({x:x+.5,y:y+1,id:'7890'.indexOf(c)+1,on:false});
+  else if(c==='o')ions.push({x:x+.5,y:y+.5,got:false});
+  else if(c==='e')foes.push({x:x+.5,y:y+1,d:-1,next:1.5,dead:0});
+  else if(c==='S')start={x:x+.5,y:y+1};else if(c==='C')cps.push({x:x+.5,y:y+1});else if(c==='G')goal={x:x+.5,y:y+1};
+  g[y][x]=t}}
+ if(core.length){const xs=core.map(q=>q[0]),ys=core.map(q=>q[1]);boss={x:Math.min(...xs)+2,y:Math.min(...ys)+2,next:3}}
+ if(s.fib)boss={fib:true,x:W+15,y:H-8,x0:W+4,phase:0,next:.4};W+=w}
+if(!start)start=cps[0];
+// Place extra lives on clear, solid platforms in randomly chosen sections.
+extraLives=[];const lifeSections=SEGS.map((_,i)=>i);for(let i=lifeSections.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[lifeSections[i],lifeSections[j]]=[lifeSections[j],lifeSections[i]]}
+const lifeLimit=Math.min(3,Math.max(1,Math.ceil(SEGS.length/3)));for(const section of lifeSections){if(extraLives.length>=lifeLimit)break;const left=segX[section],right=section+1<segX.length?segX[section+1]:W,candidates=[];for(let x=left+2;x<right-2;x++)for(let y=2;y<H;y++){if(g[y][x]!=='#'||g[y-1][x]!=='.'||g[y-2][x]!=='.'||Math.abs(x+.5-start.x)<5||goal&&Math.abs(x+.5-goal.x)<2||ions.some(o=>Math.abs(o.x-x-.5)<1&&Math.abs(o.y-(y-.55))<1))continue;candidates.push({x:x+.5,y:y-.55,got:false})}if(candidates.length)extraLives.push(candidates[Math.floor(Math.random()*candidates.length)])}
+// A nonconducting safety floor catches the player without interrupting the wave above.
+if(n===9)for(let x=0;x<W;x++)if(g[H-1][x]==='.')g[H-1][x]='#';
+tm=new Map(tis.map(t=>[key(t.x,t.y),t]));
+for(const t of tis)if(t.push)t.src=tis.filter(q=>q.c==='P'&&q.y===t.y&&q.x<=t.x).sort((a,b)=>b.x-a.x)[0];
+for(const q of gates.values())q.ref=tis.filter(t=>q.c==='V'?t.c==='P'&&t.x<q.x:t.x===q.x&&t.c==='t').sort((a,b)=>b.x-a.x)[0];
+for(const q of gates.values())if(q.c==='D'){const left=k=>tis.filter(t=>t.c===k&&t.x<q.x).sort((a,b)=>b.x-a.x)[0];q.node=left('n');q.pm=left('P')}
+if(arena&&arena.kind==='kent')arena.live=Math.random()*5|0;if(arena&&arena.kind==='pace'){arena.side=1;arena.next=1.5;arena.shot=4}
+for(const t of tis)t.nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>tm.get(key(t.x+a,t.y+b))).filter(n=>n&&!(n.c==='n'&&(t.y>n.y||t.x>n.x)||t.c==='n'&&n.y<t.y||n.c==='k'&&t.c==='u'||t.c==='>'&&n.x<t.x||t.c==='<'&&n.x>t.x||n.c==='>'&&t.x>n.x||n.c==='<'&&t.x<n.x));
+for(const t of tis)t.flip=t.c==='y'||t.c==='P'&&t.nb.some(n=>n.c==='y'); // out-of-phase tissue, and the pacemaker that drives it
+ring=tis.filter(t=>t.c==='R'||t.c==='s');for(const t of tis)t.loop=t.c==='R'||t.c==='s'||'45'.includes(t.c)&&t.nb.some(n=>n.c==='R');
+if(boss&&boss.fib);
+else if(boss){for(const t of ring){const f=((-1.2-Math.atan2(t.y+.5-boss.y,t.x+.5-boss.x))/6.28319%1+1)%1;t.a=f*SH.T;t.fired=t.a>=t.D}
+ for(let y=boss.y-3;;y--){const t=tm.get(key(boss.x-1,y));if(!t)break;burn.push(t)}}
+else if(ring.length)seedRing()}
+/* ---------- State ---------- */
+const st={mode:'title',time:0,falls:0,lives:3,ca:0,rel:3,relX:0,told:0,line:0,cp:null,seg:-1,dead:0,cam:0,term:false,cool:0,drug:0,epi:0,inv:0};
+const pl={x:0,y:0,big:false,grow:false,vx:0,vy:0,f:1,ground:false,coy:0,buf:0,run:0,sq:0};
+const inp={l:false,r:false,j:false};
+let parts=[],fast=0,slow=0;const trace=new Float32Array(400);let ti=0,tc=0;const jumpQRS=[-.10,-.32,1.45,-.65,-.12,0];let jumpQRSIndex=jumpQRS.length;
+// Level 10 displays a simulated ECG: irregular R-R intervals and no discrete P
+// waves during AF, followed by regular beats after the game puzzle is solved.
+let pfaECG={time:0,phase:0,index:0,normal:false,value:0};
+function simulatedPFAECG(dt){const normal=!!(arena&&arena.kind==='pfa'&&arena.done);if(normal!==pfaECG.normal){pfaECG.normal=normal;pfaECG.phase=0;pfaECG.index=0}pfaECG.time+=dt;pfaECG.phase+=dt;const intervals=[.52,.78,.59,.93,.64,.82,.55,.99,.70];let rr=normal?.86:intervals[pfaECG.index%intervals.length];while(pfaECG.phase>=rr){pfaECG.phase-=rr;pfaECG.index++;rr=normal?.86:intervals[pfaECG.index%intervals.length]}const x=pfaECG.phase,g=(m,w)=>Math.exp(-Math.pow((x-m)/w,2));let v=-.14*g(.065,.012)+1.38*g(.085,.013)-.28*g(.112,.014)+.20*g(.36,.085);if(normal)v+=.13*Math.exp(-Math.pow((x-(rr-.13))/.045,2));else v+=.055*Math.sin(2*Math.PI*(6.7*pfaECG.time+.19*Math.sin(pfaECG.time*1.1)))+.025*Math.sin(2*Math.PI*9.4*pfaECG.time);pfaECG.value=v;return v}
+/* ---------- Sound ---------- */
+let ac=null,out=null,muted=false,hush=null;
+/* iPhones silence web audio with the ringer switch unless the page asks for playback; older iOS needs a silent media loop instead */
+const session=()=>{try{if(navigator.audioSession)navigator.audioSession.type=muted?'ambient':'playback';
+  else if(/iP(hone|ad|od)/.test(navigator.userAgent)){if(!hush){const n=4000,le=(v,k)=>{let q='';while(k--){q+=String.fromCharCode(v&255);v>>=8}return q};hush=new Audio('data:audio/wav;base64,'+btoa('RIFF'+le(36+n,4)+'WAVEfmt '+le(16,4)+le(1,2)+le(1,2)+le(8000,4)+le(8000,4)+le(1,2)+le(8,2)+'data'+le(n,4)+'\x80'.repeat(n)));hush.loop=true}
+   if(muted)hush.pause();else{const p=hush.play();if(p)p.catch(()=>{})}}}catch(e){}};
+const wake=()=>{try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();out=ac.createDynamicsCompressor();out.connect(ac.destination)}if(ac.state!=='running'){const p=ac.resume();if(p&&p.catch)p.catch(()=>{})}}catch(e){}};
+for(const n of['touchend','pointerup','click','keydown'])document.addEventListener(n,()=>{if(ac&&ac.state!=='running')wake()},true);
+const beep=(f,f2,d,ty='triangle',v=.12)=>{if(!ac||muted)return;const o=ac.createOscillator(),a=ac.createGain(),n=ac.currentTime;o.type=ty;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(f2,n+d);a.gain.setValueAtTime(v,n);a.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(a).connect(out);o.start();o.stop(n+d)};
+/* ---------- Music: steady with sinus rhythm, fast and flat in reentry, broken in fibrillation, silent after a shock ---------- */
+const BASS=[220,0,220,330,262,0,294,0,196,0,196,294,262,0,247,0],LEAD=[0,880,0,1047,0,1319,1175,0,0,784,0,988,1047,0,880,0];let mt=0,mi=0;
+function music(dt){pulse*=Math.exp(-4.5*dt);if((mt-=dt)>0)return;const here=SEGS[Math.max(0,st.seg)],near=here.boss||here.fib||here.tense||here.view===21.5,bad=near&&!(arena?arena.done:st.term),f=boss&&boss.fib&&near;
+ if(f&&boss.phase===1){mt=.1;mi=0;return}
+ if(f&&bad){mt=.07+Math.random()*.3;pulse=Math.max(pulse,Math.random()*.8);beep(220+Math.random()*260,180,.12,'triangle',.2);if(Math.random()<.4)beep(600+Math.random()*900,500,.08,'square',.04);return}
+ if(bad){mt=.17;const n=mi++%4;if(!n)pulse=1;beep(n?294:330,n?277:311,.14,'triangle',n?.16:.24);if(!n)beep(660,622,.1,'square',.03);return}
+ mt=st.epi>0?.17:.23;const n=mi++%16;const q=[1,.89,.94,1.12,1,1.06,.84,.79][skin-1];if(BASS[n])beep(BASS[n]*q,BASS[n]*q,.22,'triangle',.2);const m=LEAD[(n+(skin-1)*6)%16];if(m)beep(m*q,m*q,.2,'triangle',.13);if(n%8===0)pulse=1;if(n%8===0)beep(240,60,.12,'triangle',.26);if(n%8===2)beep(190,55,.1,'triangle',.18)}
+/* ---------- Tissue: excitable cellular automaton ---------- */
+const lit=t=>!t.burnt&&t.a<t.A,resting=t=>t.burnt?-9:t.a-t.A-t.R;
+/* A gap junction conducts only when open; a hidden pathway only while it is the live one; ischemic tissue not at all without oxygen */
+const open=t=>(!t.g||!!sw[t.g]!==t.inv)&&(t.path===undefined||t.path===arena.live)&&!(t.o2&&t.o2.o<.12);
+function fire(t,src){t.a=0;t.fired=false;if(Math.abs(t.x-pl.x)<14)fast+=t.c==='s'?.22:1;
+ if(t.c==='s'){if(boss.fib&&!boss.phase)t.R=.2+Math.random()*.4;return}
+ if(src&&src.c==='k'&&t.c==='u')parts.push({k:'ring',x:t.x+.5,y:t.y,l:.7,m:.7}); // breakthrough of the hidden pathway
+ const add=st.drug>0?DRUG:0;t.A=t.A0*(ho&&ho.hour>=24&&!t.push&&t.c!=='t'&&t.c!=='n'?.9:1)+add;if(t.push)t.t0=st.time;
+ if(t.al){t.n=src&&src.al?src.n:t.n+1;t.long=(t.n+(t.flip?1:0))%2===1;t.A=(t.long?t.al[0]:t.al[1])+add}
+ if(t.o2){const o=t.o2.o;t.A=.6+1.4*o+add;t.D=.09+.1*(1-o)}
+ if(lv===9&&t.c==='d')t.D=st.epi>0?.35:.55;
+ if(t.c==='n'){t.k=t.k%4+1;t.D=t.node||[.1,.4,.75,9][t.k-1]}} // Wenckebach: longer, longer, longer, dropped
+function tissue(dt){const go=[];const wait=ring.length>0&&pl.x<ring[0].x-34; // a boss circuit holds still until the player is near
+ for(const t of tis){if(wait&&t.loop)continue;t.a+=dt;
+  if(t.c==='Q'&&st.drug>0&&t.a>=1.9&&t.a-dt<1.9&&Math.random()<.4){shots.push({x:t.x+.5,y:t.y+.2,vx:0,vy:-4.5,l:.75});if(Math.abs(t.x-pl.x)<9)beep(900,400,.08,'square',.03)}
+  if(t.push&&t.c==='P'&&t.next<.45&&t.next+dt>=.45&&Math.abs(t.x-pl.x)<12)beep(520,620,.07,'triangle',.09);
+  if(t.al&&t.c==='P'&&t.next<.45&&t.next+dt>=.45&&Math.abs(t.x-pl.x)<10)beep((t.n+(t.flip?1:0))%2?330:560,(t.n+(t.flip?1:0))%2?300:660,.08,'triangle',.1);
+  if(t.c==='P'&&(t.next-=dt)<=0){t.next=lv===9&&st.epi>0?t.cl*.9:t.cl;if(resting(t)>=0&&open(t))go.push([t])}
+  if(!t.fired&&t.a>=t.D){t.fired=true;if(open(t))for(const n of t.nb)if(resting(n)>=n.M&&open(n))go.push([n,t])}}
+ for(const[t,q]of go)if(!lit(t)&&!t.burnt)fire(t,q);
+ if(boss&&boss.fib&&!wait)fibrillate(dt);
+ if(boss&&!boss.fib&&!st.term&&burn.every(t=>t.burnt)){st.line+=dt;if(st.line>2.5)for(const t of ring)t.M=9} // stray wavelets die out once the line is complete
+
+ if(!st.term&&ring.length&&!(boss&&boss.fib)&&(!ring.some(lit)||st.line>4)){st.term=true;shots=[];say(boss?'Rotor terminated. The gate is open.':arena&&arena.kind==='rings'?'Both waves ran into a dead end. The way out is open.':st.drug>0?'Longer refractory period, no excitable gap: reentry terminated. Pace the tissue to cross.':'Reentry terminated. Pace the tissue to cross.',7);beep(400,900,.4)}}
+function fibrillate(dt){boss.next-=dt;if(boss.next>0)return;
+ if(boss.phase===0){boss.next=.45;const t=ring[Math.random()*ring.length|0];if(resting(t)>=0)fire(t)}
+ else{if(boss.phase===1){boss.phase=2;st.term=true;say('Normal beat. The gate is open: cross with the wave.',7)}boss.next=3.4;for(const t of ring)if(t.x===boss.x0&&resting(t)>=0)fire(t)}}
+const armed=()=>!!boss&&!!boss.fib&&boss.phase===0&&sites.every(z=>z.on);
+/* The shock activates every cell at once, so all of them recover together and no wave survives */
+function shock(){boss.phase=1;boss.next=4.4;st.flash=.5;for(const t of ring){t.A=1.8;t.R=.6;t.D=.07;t.M=.1;t.a=0;t.fired=true}fast+=6;say('Shock delivered. Hold on to a ledge.',4);beep(80,40,.6,'sawtooth',.16);beep(1400,200,.25,'square',.06)}
+function nearest(x,y,r,f=0){let b=null,bd=r;for(const t of tis){if(t.burnt||t.c==='n'||t.path!==undefined||!open(t))continue;const dx=t.x+.5-x,dy=t.y+.5-y;const d=Math.hypot(dx,dy)+(f&&dx*f<0?1.5:0);if(d<bd){bd=d;b=t}}return b}
+function pace(){if(st.mode!=='play'||st.dead||st.cool>0)return;st.cool=.25;if(armed())return shock();if(pfaTarget())return pulseField(pfaTarget());{const p=sheath();if(p!==null)return ablate(p);if(canLyse())return lyse()}const t=nearest(pl.x,pl.y,3.4,pl.f);
+ if(!t){say('No tissue in reach.');return}
+ const ok=resting(t)>=0;parts.push({k:ok?'ring':'fizz',x:t.x+.5,y:t.y+.5,l:.45,m:.45});
+ if(ok){fire(t);st.ca=Math.max(0,st.ca-1);beep(220,660,.14,'square',.06)}else beep(140,90,.12,'square',.05)}
+/* ---------- Player ---------- */
+const solid=(x,y)=>x<0||x>=W?true:y<0||y>=H?false:'#XBup%'.includes(g[y][x])||'VD'.includes(g[y][x])&&gates.get(x).shut;
+const PW=.34;let PH=.92;
+const hit=(x,y)=>{for(let j=Math.floor(y-PH+.001);j<=Math.floor(y-.001);j++)for(let i=Math.floor(x-PW);i<=Math.floor(x+PW-.0001);i++)if(solid(i,j))return[i,j];return null};
+/* Spontaneous release: after 2 to 4 s of overload, stimulate the nearest resting cell in reach */
+function overload(dt){if(st.relX>0)st.relX-=dt;if(st.ca<=SAFE||st.dead){st.rel=Math.max(st.rel,1.5);return}
+ if((st.rel-=dt)>0)return;const t=nearest(pl.x,pl.y,3.4);if(!t||resting(t)<0){st.rel=.05;return}
+ fire(t);st.ca--;st.rel=2+Math.random()*2;st.relX=.4;parts.push({k:'ring',x:t.x+.5,y:t.y+.5,l:.5,m:.5},{k:'ring',x:pl.x,y:pl.y-.5,l:.5,m:.5});beep(180,520,.18,'sawtooth',.06)}
+/* ---------- Levels 4 to 8: gates, switches, oxygen and their bosses ---------- */
+const shutOut=()=>(boss&&!st.term)||(arena&&!arena.done);
+const pfaTarget=()=>{if(!arena||arena.kind!=='pfa'||arena.done)return null;return arena.targets.find(q=>Math.abs(q.x-pl.x)<1.1&&Math.abs(q.y-pl.y)<2.2)||null};
+function pulseField(q){st.cool=.5;if(st.pfa<=0){say('PFA charge expired. Return to the vesicle for another charge.',4);return}if(q.on){say('That segment is already isolated. Find the next target.',3);return}if(q.id!==arena.order[arena.progress]){say('That target is not next. Use the star, opposite, and smaller-number clues.',4);return}q.on=true;arena.progress++;const cell=tm.get(key(Math.floor(q.x),Math.floor(q.y)));if(cell){cell.burnt=true;cell.a=1000;cell.fired=true}parts.push({k:'ring',x:q.x,y:q.y-.5,l:.6,m:.6});st.flash=.12;beep(600,1000,.15,'square',.04);if(arena.progress===4){st.pfa=0;finish('Isolation ring complete. The simulated AF episode stops; the exit is open.')}else say('Pulse accepted. '+arena.progress+' of 4 segments isolated. Find the next target.',4)}
+const sheath=()=>{if(!arena||arena.kind!=='kent'||arena.done||pl.y<H-3)return null;const i=arena.paths.findIndex((p,i)=>Math.abs(p+.5-pl.x)<1.2&&!tis.some(t=>t.path===i&&t.burnt));return i<0?null:i};
+function ablate(i){st.cool=.6;const x=arena.paths[i]+.5;parts.push({k:'ring',x,y:H-3,l:.5,m:.5});
+ if(i!==arena.live){st.inv=0;say('Wrong sheath, and the burn hurt you. Wait for the next beat and find the spark on the floor.',5);return hurt('Burned the wrong pathway.')}
+ for(const t of tis)if(t.path===i)t.burnt=true;beep(900,200,.5,'sawtooth',.06);arena.left--;const rest=[0,1,2,3,4].filter(k=>k!==i&&!tis.some(t=>t.path===k&&t.burnt));
+ if(!arena.left){arena.live=-1;finish('Every shortcut is gone. Beats now reach the ventricle only through the node.')}else{arena.live=rest[Math.random()*rest.length|0];say(`Pathway ablated. ${arena.left} left, and the shortcut has moved.`,5)}}
+const nearClot=()=>{let b=null,d=2.9;for(const k of clot)if(k.on){const q=Math.hypot(k.x+.5-pl.x,k.y+.5-pl.y+.5);if(q<d){d=q;b=k}}return b};
+const CORE=10,clotLeft=()=>Math.max(0,clot.filter(k=>k.on).length-CORE); // the last 10 blocks wash away on their own
+const canLyse=()=>!!arena&&arena.kind==='clot'&&!arena.done&&st.tpa>0&&!!nearClot();
+const melt=k=>{k.on=false;g[k.y][k.x]='.';for(let i=0;i<3;i++)parts.push({k:'dot',x:k.x+.5,y:k.y+.5,vx:Math.cos(i*2)*4,vy:-3-i*2,l:.6,m:.6,c:'#8a1030'})};
+function lyse(){st.cool=.3;st.tpa--;const b=nearClot();for(const k of clot)if(k.on&&Math.hypot(k.x-b.x,k.y-b.y)<1.5)melt(k);beep(500,120,.2,'sawtooth',.08);
+ if(clotLeft()<=0){for(const k of clot)if(k.on)melt(k);for(const q of SEGS)if(q.ox)q.o=1;finish('The artery is open. Blood and oxygen are flowing again.')}}
+function finish(m){arena.done=true;shots=[];say(m,8);[392,523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,f,.25),i*110))}
+const aim=(x,y,v)=>{const a=Math.atan2(pl.y-.5-y,pl.x-x);shots.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:5});beep(700,300,.2,'square',.04)};
+/* The runaway pacemaker: hops on a ledge, jumps to the other side when hit */
+const pacer=()=>{const a=arena,l=a.x+4.7,q=a.x+25.3,k=Math.max(0,a.move||0)/.9,to=a.side>0?q:l,from=a.side>0?l:q;return{x:to+(from-to)*k,y:H-2-Math.abs(Math.sin(a.t*2.1))*.9-Math.sin(k*Math.PI)*6}};
+function world(dt){const s=SEGS[Math.max(0,st.seg)];
+ for(const q of gates.values()){const was=q.shut;if(q.c==='V')q.shut=!!q.ref&&q.ref.a<q.ref.cl*.5;else if(q.node.k===4){if(q.shut&&Math.abs(pl.x-q.x)<12)beep(520,880,.2,'triangle',.12);q.shut=false}else if(!q.node.k||q.ref.a<.1)q.shut=true; // a dropped beat opens the gate until the next beat gets through
+  if(q.shut&&!was){if(Math.abs(pl.x-q.x-.5)<12)beep(120,70,.12,'square',.07);if(!st.dead&&Math.abs(pl.x-q.x-.5)<.5+PW&&pl.y-PH<q.y1+1&&pl.y>q.y){if(q.c==='D')pl.x=pl.vx>0||pl.x>q.x+.5?q.x+1+PW+.01:q.x-PW-.01;else{pl.x=q.x-PW-.01;hurt('Caught in a closing valve.')}}}
+  if(q.shut&&s.kind==='valve'&&!st.dead&&pl.x<q.x&&q.x-pl.x<6){const x=pl.x-2.2*dt;if(!hit(x,pl.y))pl.x=x}}
+ for(const p of plates){const on=!st.dead&&Math.abs(pl.x-p.x)<.6&&Math.abs(pl.y-p.y)<.3;if(on&&!p.in){sw[p.g]=!sw[p.g];beep(sw[p.g]?500:380,sw[p.g]?760:240,.15,'square',.07)}p.in=on}
+ if(s.ox&&!(arena&&arena.done))s.o=Math.max(0,s.o-dt/18);
+ for(const q of reds){q.cool-=dt;if(!st.dead&&!st.carry&&q.cool<=0&&Math.abs(pl.x-q.x)<.8&&Math.abs(pl.y-q.y)<1.2){st.carry=true;q.cool=5;beep(440,660,.15)}}
+ if(st.carry&&!st.dead){const t=tis.find(t=>t.o2&&Math.abs(t.x+.5-pl.x)<1.5&&Math.abs(t.y-pl.y)<1.6);if(t&&t.o2.o<.9){t.o2.o=Math.min(1,t.o2.o+.65);st.carry=false;parts.push({k:'ring',x:t.x+.5,y:t.y,l:.6,m:.6});beep(520,1040,.3);say('Oxygen delivered.',2)}}
+ const a=arena;if(!a||a.done||s.kind!==a.kind)return;a.t+=dt;if(a.kind==='pfa'&&(a.spark-=dt)<=0){a.spark=.6+Math.random()*.8;const available=a.targets.filter(q=>!q.on);if(available.length){const q=available[Math.random()*available.length|0],t=tm.get(key(Math.floor(q.x),Math.floor(q.y)));if(t&&resting(t)>=0)fire(t)}}a.shot=(a.shot===undefined?4:a.shot)-dt;const shoot=n=>{if(a.shot<=0&&!st.dead){a.shot=n;return true}};
+ if(a.kind==='valve'){if(pl.x>Math.max(...gates.keys())+1.2)finish('Through all three valves, and out to the aorta.')}
+ else if(a.kind==='rings'){if(st.term)finish('Both waves ran into a dead end. The way out is open.');else if(shoot(4.5)){const t=ring.filter(t=>t.a<DELAY&&Math.abs(t.x-pl.x)<14)[0];if(t)aim(t.x+.5,t.y+.5,2.8)}}
+ else if(a.kind==='pace'){if(a.move>0)a.move-=dt;a.next-=dt;if(a.next<=0){a.next=[9,2.4,2.8,3.2][a.hp];const t=tm.get(key(a.x+(a.side>0?8:21),H-2));if(resting(t)>=0)fire(t)}
+  const b=pacer();if(a.hp<3&&!(a.move>0)&&shoot(4.2))aim(b.x,b.y-1,3);
+  if(!st.dead&&!(a.move>0)&&Math.abs(pl.x-b.x)<1.15&&pl.y>b.y-2.1&&pl.y-PH<b.y){if(pl.vy>1&&pl.y<b.y-1){a.hp--;pl.vy=-13;st.inv=Math.max(st.inv,.9);beep(260,60,.3,'square',.1);for(let i=0;i<10;i++)parts.push({k:'dot',x:b.x,y:b.y-1,vx:Math.cos(i*.63)*6,vy:Math.sin(i*.63)*5-3,l:.6,m:.6,c:'#ffd447'});
+    if(a.hp){const v=[0,[1.85,.75],[2.1,.9]][a.hp];s.al[0]=v[0];s.al[1]=v[1];a.side*=-1;a.move=.9;a.next=1.6;say(a.hp===2?'Faster now. He jumped to the other side.':'One more hit.',4)}else finish('The runaway pacemaker has stopped.')}
+   else hurt('Struck by the runaway pacemaker.')}}
+ else if(a.kind==='kent'){if(shoot(5))aim(a.paths[Math.random()*5|0]+.5,H-7,2.8)}
+ else if(a.kind==='clot'){if(shoot(5))aim(a.x+27,H-5.5,2.8);if((a.next-=dt)<=0){a.next=5;const c=clot.filter(k=>!k.on&&Math.hypot(k.x+.5-pl.x,k.y+.5-pl.y+.5)>2&&clot.some(n=>n.on&&Math.abs(n.x-k.x)+Math.abs(n.y-k.y)===1));if(c.length){const k=c[Math.random()*c.length|0];k.on=true;g[k.y][k.x]='%'}}}}
+function hurt(why){if(st.inv>0||st.dead)return;if(pl.big){pl.big=pl.grow=false;PH=.92;st.inv=1.6;beep(500,160,.25,'square',.07)}else die(why)}
+const NAME={H:'Hypertrophy: you survive one hit.',K:'Potassium channel blocker: action potentials last longer for 12 seconds.',A:'Epinephrine: faster and higher for 10 seconds.',L:'tPA: 5 doses. Stand next to the clot and press '+(touch?'Lyse.':'Space.'),J:'PFA charge: 24 seconds. Find the pulse order and stand by each target.'};
+function take(i){if(i.k==='H')pl.grow=true;else if(i.k==='K')st.drug=12;else if(i.k==='L')st.tpa=Math.min(10,st.tpa+5);else if(i.k==='J')st.pfa=24;else st.epi=10;say(lv===9&&i.k==='A'?'Epinephrine: faster running is a game analogy. SA firing and AV conduction also speed up.':NAME[i.k],6);beep(330,990,.3);parts.push({k:'ring',x:pl.x,y:pl.y-.5,l:.5,m:.5})}
+function bump(x,y){const b=blocks.find(b=>b.x===x&&b.y===y);if(!b)return;b.b=.2;if(b.cool>0){beep(130,100,.08);return}b.cool=10;items.push({k:b.k,x:x+.5,y,vx:1.7,vy:-7,l:14});beep(260,520,.15)}
+function item(i,dt){i.l-=dt;i.vy=Math.min(14,i.vy+30*dt);const nx=i.x+i.vx*dt,row=Math.floor(i.y-.4),edge=Math.floor(nx+Math.sign(i.vx)*.35);
+ if(solid(edge,row)||(i.gr&&!solid(edge,Math.floor(i.y+.1))))i.vx*=-1;else i.x=nx;
+ const ny=i.y+i.vy*dt;i.gr=false;if(i.vy>0&&solid(Math.floor(i.x),Math.floor(ny))){i.y=Math.floor(ny);i.vy=0;i.gr=g[i.y][Math.floor(i.x)]==='#'}else i.y=ny;
+ if(!st.dead&&Math.abs(i.x-pl.x)<.75&&i.y>pl.y-PH-.1&&i.y-.8<pl.y){i.l=0;take(i)}if(i.y>H+2)i.l=0}
+function catheter(z){z.on=true;const k=sites.filter(q=>q.on).length;
+ if(boss.fib){beep(400+k*150,900+k*200,.3,'square',.06);parts.push({k:'ring',x:z.x,y:z.y-1,l:.5,m:.5});say(k<sites.length?`Charge ${k} of ${sites.length}.`:'Fully charged. Stand on a ledge, then press '+(touch?'Shock.':'Space to shock.'),6);return}
+ const n=burn.length,a=Math.round((k-1)*n/sites.length),b=Math.round(k*n/sites.length);
+ for(const t of burn.slice(a,b)){t.burnt=true;for(let i=0;i<4;i++)parts.push({k:'dot',x:t.x+.5,y:t.y+.5,vx:Math.cos(i*1.6)*3,vy:-3-i,l:.8,m:.8,c:'#fff4dc'})}
+ beep(900,200,.5,'sawtooth',.06);say(k<sites.length?`Burned ${k} of ${sites.length} parts of the line.`:'The line is complete. The wave cannot circle the core.',5)}
+function die(why){if(st.dead)return;st.lives=Math.max(0,st.lives-1);pl.big=pl.grow=false;PH=.92;st.drug=st.epi=st.pfa=0;st.ca=Math.min(st.ca,SAFE);st.dead=.7;st.falls++;st.carry=false;for(const q of SEGS)if(q.ox)q.o=Math.max(q.o,.6);beep(400,80,.4,'sawtooth',.07);for(let i=0;i<12;i++)parts.push({k:'dot',x:pl.x,y:Math.min(pl.y-.4,H-.5),vx:Math.cos(i)*5,vy:-6*Math.random()-2,l:.7,m:.7,c:pl.y>H?'#e2435f':'#0fa3a3'})}
+function player(dt){
+ if(st.dead){st.dead-=dt;if(st.dead<=0){st.dead=0;if(st.lives<=0){st.mode='gameover';document.body.className='';$('ttl').textContent='Out of lives';$('msg').textContent='You used all three lives. Restart the level to try again.';$('go').textContent='Restart level '+lv;$('go2').hidden=true;$('card').hidden=false;$('hint').hidden=true;fit();return}Object.assign(pl,{x:st.cp.x,y:st.cp.y,vx:0,vy:0,f:1,buf:0});st.inv=1}return}
+ if(pl.grow&&!pl.big){PH=1.35;if(hit(pl.x,pl.y))PH=.92;else pl.big=true}
+ const w=(inp.r?1:0)-(inp.l?1:0),max=st.epi>0?8.8:6.8,ac2=pl.ground?52:34;
+ if(w){pl.f=w;pl.vx+=w*ac2*dt;pl.vx=Math.max(-max,Math.min(max,pl.vx))}else{const d=(pl.ground?46:16)*dt;pl.vx=Math.abs(pl.vx)<d?0:pl.vx-Math.sign(pl.vx)*d}
+ pl.coy=pl.ground?.1:pl.coy-dt;pl.buf-=dt;
+ if(pl.buf>0&&pl.coy>0){pl.vy=(st.epi>0?-19.4:-16.6)*(1+BOOST*Math.min(st.ca,SAFE));{const t=tm.get(key(Math.floor(pl.x),Math.round(pl.y)));if(t&&t.push&&(t.a<.45||t.src&&(t.src.next<.3||t.src.a<.3))){pl.vy=-(22+.45*Math.min(st.ca,SAFE));st.kick=st.time}} // a jump a little before or after the beat also gets the full throw
+jumpQRSIndex=0;pl.buf=0;pl.coy=0;pl.ground=false;pl.sq=-.25;pl.jumping=true;st.miss='';beep(300,620,.13)}
+ if(pl.jumping&&!inp.j&&pl.vy<0){pl.vy*=.45;pl.jumping=false}if(pl.vy>=0)pl.jumping=false;
+ pl.vy=Math.min(20,pl.vy+42*dt);
+ {const q=tm.get(key(Math.floor(pl.x),Math.floor(pl.y-.3)));if(q&&q.c==='s'&&!lit(q))pl.vy=Math.min(5,pl.vy)} // recovering sheet slows a fall
+ let nx=pl.x+pl.vx*dt,h=hit(nx,pl.y);if(h){nx=pl.vx>0?h[0]-PW:h[0]+1+PW;pl.vx=0}pl.x=nx;
+ const oy=pl.y;let ny=oy+pl.vy*dt,gr=false;h=hit(pl.x,ny);
+ if(h){if(pl.vy>0){ny=h[1];gr=true}else{ny=h[1]+1+PH;const m=Math.floor(pl.x);bump(solid(m,h[1])?m:h[0],h[1])}pl.vy=0}
+ else if(pl.vy>0){const r=Math.floor(ny);if(oy<=r+.001&&ny>=r)for(let i=Math.floor(pl.x-PW);i<=Math.floor(pl.x+PW-.0001);i++){const t=tm.get(key(i,r));if((t&&!t.thin&&(t.hold||lit(t)))||(r>=0&&r<H&&g[r][i]==='I')){ny=r;gr=true;pl.vy=0;st.miss='';break}if(t&&!t.thin)st.miss=resting(t)<0?'ref':'rest'}}
+ if(gr&&!pl.ground)pl.sq=.25;pl.ground=gr;pl.y=ny;pl.run+=Math.abs(pl.vx)*dt;pl.sq*=Math.exp(-12*dt);
+ if(pl.y>H+1.5)return die(st.miss==='ref'?'Stepped onto refractory tissue.':st.miss==='rest'?'Stepped onto resting tissue before the wave arrived.':'Missed a jump.');
+ if(pl.ground){const t=tm.get(key(Math.floor(pl.x),Math.round(pl.y)));if(t&&t.push&&t.a<.12&&!(st.time-st.kick<.4)){st.kick=st.time;pl.vy=-(22+.45*Math.min(st.ca,SAFE));pl.ground=pl.jumping=false;pl.coy=pl.buf=0;pl.sq=-.35;beep(150,420,.18,'triangle',.2)}}
+ for(const life of extraLives)if(!life.got&&!st.dead&&Math.hypot(life.x-pl.x,life.y-pl.y+PH/2)<.85){life.got=true;st.lives++;say('Extra life! +1 life',3);parts.push({k:'ring',x:life.x,y:life.y,l:.5,m:.5})}
+ for(const o of ions)if(!o.got&&Math.hypot(o.x-pl.x,o.y-pl.y+PH/2)<.85){o.got=true;st.ca++;if(st.told<1){st.told=1;say('Calcium raises your jump. Each Pace spends one.',5)}if(st.ca===SAFE+1){st.rel=2;if(st.told<2){st.told=2;say('Calcium overload: Sino now fires nearby tissue on its own. Pace to spend it.',6)}}beep(880,1320,.1);parts.push({k:'ring',x:o.x,y:o.y,l:.3,m:.3})}
+ for(const c of cps)if(c.x>st.cp.x&&pl.x>=c.x&&pl.ground)st.cp=c;
+ for(const e of foes)if(!e.dead&&Math.abs(e.x-pl.x)<.72&&pl.y>e.y-.85&&pl.y-PH<e.y){
+  if(pl.vy>1&&pl.y<e.y-.25){e.dead=.35;pl.vy=inp.j?-15:-10;pl.jumping=false;beep(200,70,.18,'square',.08);for(let i=0;i<8;i++)parts.push({k:'dot',x:e.x,y:e.y-.4,vx:Math.cos(i*.8)*4,vy:Math.sin(i*.8)*4-2,l:.5,m:.5,c:'#5b2a86'})}
+  else{hurt('Ran into an ectopic cell.');if(st.dead)return}}
+ for(const z of sites)if(!z.on&&Math.abs(z.x-pl.x)<.8&&Math.abs(z.y-pl.y)<1.2)catheter(z);
+ for(const q of shots)if(Math.hypot(q.x-pl.x,q.y-pl.y+PH/2)<.6){q.l=0;hurt();if(st.dead)return}
+ if(Math.abs(pl.x-goal.x)<.7&&pl.y>goal.y-2.5){if(shutOut()){if(sayT<=0)say(boss?'The gate stays closed while the '+(boss.fib?'sheet fibrillates.':'rotor turns.'):arena.kind==='clot'?'The way out opens once the clot meter is empty.':arena.kind==='kent'?'The way out opens after 3 correct burns.':'The way out is still closed.')}else win()}}
+function foe(e,dt){if(e.dead){if(e.dead>0)e.dead=Math.max(-1,e.dead-dt)||-1;return}
+ const nx=e.x+e.d*1.5*dt,c=Math.floor(nx+e.d*.45);if(solid(c,Math.floor(e.y-.5))||!solid(c,Math.floor(e.y+.1)))e.d*=-1;else e.x=nx;
+ if((e.next-=dt)<=0){e.next=3.4;const t=nearest(e.x,e.y,6);if(t&&resting(t)>=0){fire(t);parts.push({k:'ring',x:t.x+.5,y:t.y+.5,l:.45,m:.45})}}}
+let sayT=0;const say=(s,d=4)=>{$('hint').textContent=s;$('hint').hidden=false;sayT=d};
+const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+function win(){st.mode='won';document.body.className='';fit();const n=ions.filter(o=>o.got).length,k='refractory-best'+(lv>1?'-'+lv:'');let best=null;try{best=+localStorage.getItem(k)||null;if(!best||st.time<best)localStorage.setItem(k,st.time)}catch(e){}
+ $('ttl').textContent=['Conducted','Sinus rhythm','Defibrillated','Ejected','Well connected','Steady beat','Pathway ablated','Reperfused','Activation complete','Isolation complete'][lv-1];
+ $('msg').textContent=`Time ${clock(st.time)}. Calcium ${n} of ${ions.length}. Falls ${st.falls}. `+[st.term?'You terminated the reentry. ':'The reentry is still circling. ','You terminated the rotor. ','One shock, and the heart beats again. ','You rode the beat out through the valves. ','Both waves met a dead end. ','The runaway pacemaker is quiet. ','Every beat goes through the node again. ','The artery is open, and the whole heart is beating. ','You followed activation from the SA node to the ventricles. ','The isolation ring is complete; the simulated atrial fibrillation has stopped. '][lv-1]+(best?(st.time<best?'New best time.':`Best time ${clock(best)}.`):'');
+ $('go').textContent=lv<10?'Level '+(lv+1):'Back to level 1';$('go2').textContent='Replay level '+lv;$('go2').hidden=false;$('card').hidden=false;$('hint').hidden=true;if(lv===10){quizUnlocked=true;try{localStorage.setItem('bioelectricity-quiz-unlocked','yes')}catch(e){}$('quizReturn').hidden=false;$('victoryDialog').showModal()}[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,f,.25),i*120))}
+/* Level picker: finished levels are filled in */
+
+function load(n){jumpQRSIndex=jumpQRS.length;build(n);$('keys').textContent=n===10?'Left/Right arrows to run. Up arrow to jump. Space to ablate.':'Left/Right arrows to run. Up arrow to jump. Space to pace.';pfaECG={time:0,phase:0,index:0,normal:false,value:0};if(n===10){trace.fill(0);ti=0;tc=0}Object.assign(st,{kick:-9,carry:false,tpa:0,pfa:0,time:0,falls:0,lives:3,ca:0,rel:3,relX:0,line:0,cp:start,seg:-1,dead:0,cool:0,term:false,drug:0,epi:0,inv:0,flash:0});mt=0;mi=0;Object.assign(pl,{x:start.x,y:start.y,vx:0,vy:0,f:1,big:false,grow:false});PH=.92;parts=[];view0=true;
+ window.refractory={shock,armed,st,pl,inp,tis,ring,foes,ions,goal,segX,sites,burn,boss,arena,gates,plates,reds,clot,sw,H,W,blocks,items,cps,jump,pace,step,lit,resting,tm,key,solid,load,H,DT:1/120}}
+let view0=true;
+/* Walk each separate loop and seed one circulating wave in it */
+function seedRing(){const left=new Set(tis.filter(t=>t.c==='R'||'45'.includes(t.c)&&t.nb.length===2&&t.nb.every(n=>n.c==='R')));
+ while(left.size){const l=[...left],y0=Math.min(...l.map(t=>t.y)),x0=Math.min(...l.filter(t=>t.y===y0).map(t=>t.x)),nx=tm.get(key(x0+1,y0)),path=[];let t=tm.get(key(x0,y0)),prev=null;
+  do{path.push(t);left.delete(t);const q=prev?t.nb.find(k=>k!==prev):nx;prev=t;t=q}while(t&&t!==path[0]);
+  path.forEach((t,i)=>{t.a=(path.length-1-i)*DELAY*1.02;t.fired=t.a>=DELAY})}}
+function step(dt){tissue(dt);if(st.mode==='play'){st.time+=dt;music(dt);st.cool-=dt;st.drug-=dt;st.epi-=dt;st.pfa=Math.max(0,st.pfa-dt);st.inv-=dt;st.flash-=dt;player(dt);if(st.mode!=='play')return;overload(dt);world(dt);for(const i of items)item(i,dt);items=items.filter(i=>i.l>0);
+  if(boss&&!boss.fib&&!st.term&&sites.some(z=>z.on)&&!st.dead&&(boss.next-=dt)<=0){boss.next=5;const a=Math.atan2(pl.y-.5-boss.y,pl.x-boss.x);shots.push({x:boss.x,y:boss.y,vx:Math.cos(a)*3.2,vy:Math.sin(a)*3.2,l:5});beep(700,300,.2,'square',.04)}
+  for(const q of shots){q.x+=q.vx*dt;q.y+=q.vy*dt;q.l-=dt}shots=shots.filter(q=>q.l>0);
+  let s=0;while(s<segX.length-1&&pl.x>=segX[s+1])s++;if(s!==st.seg&&!st.dead){st.seg=s;say(SEGS[s].hint,7)}
+  if(sayT>0&&(sayT-=dt)<=0)$('hint').hidden=true}
+ for(const b of blocks){b.cool-=dt;b.b-=dt}
+ for(const e of foes)if(Math.abs(e.x-pl.x)<24)foe(e,dt);
+ for(const p of parts){p.l-=dt;if(p.k==='dot'){p.vy+=20*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}}parts=parts.filter(p=>p.l>0);
+ const k=1-Math.exp(-dt/.035),k2=1-Math.exp(-dt/.16);slow+=(fast-slow)*k2;fast-=fast*k;const ecgValue=lv===10&&(st.mode==='play'||st.mode==='won')?simulatedPFAECG(dt):fast-slow*.8;if((tc+=dt)>1/60){tc=0;trace[ti=(ti+1)%400]=jumpQRSIndex<jumpQRS.length?jumpQRS[jumpQRSIndex++]:ecgValue}}
+/* ---------- Drawing ---------- */
+const cv=$('view'),c=cv.getContext('2d'),ec=$('ecg'),e2=ec.getContext('2d');let VW=0,VH=0,U=30,B=0;
+const fit=()=>{const d=Math.min(2,devicePixelRatio||1);for(const k of[cv,ec]){k.width=k.clientWidth*d;k.height=k.clientHeight*d;k.getContext('2d').setTransform(d,0,0,d,0,0)}VW=cv.clientWidth;VH=cv.clientHeight;B=getComputedStyle($('deck')).position==='absolute'?92:0;view0=true};
+if(window.ResizeObserver){const ro=new ResizeObserver(fit);ro.observe(cv)}addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));fit();
+/* Rounded box from arcTo: canvas roundRect needs iOS 16 */
+const rr=(x,y,w,h,r)=>{let [a,b,d,e]=Array.isArray(r)?r:[r,r,r,r];const m=Math.max(0,Math.min(w,h)/2);a=Math.min(a,m);b=Math.min(b,m);d=Math.min(d,m);e=Math.min(e,m);c.beginPath();c.moveTo(x+a,y);c.lineTo(x+w-b,y);c.arcTo(x+w,y,x+w,y+b,b);c.lineTo(x+w,y+h-d);c.arcTo(x+w,y+h,x+w-d,y+h,d);c.lineTo(x+e,y+h);c.arcTo(x,y+h,x,y+h-e,e);c.lineTo(x,y+a);c.arcTo(x,y,x+a,y,a);c.closePath()};
+const mix=(a,b,t)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*t))+')';
+/* ---------- Backdrop: three painted layers per level, drawn once and scrolled at different speeds ---------- */
+const PAL=[
+{sky:['#ffe3c8','#f7a797','#e97f86'],arch:'#f9bda9',vein:'#e8877f',mid:['#f4a698','#e08483','#ffd0bb'],near:['#d9667a','#b94863','#f39a94'],glow:'255,246,214',cell:['#d23c50','#a8263f','#ee7a7c']},
+{sky:['#ffc49a','#d96a83','#8a3a7a'],arch:'#f0957f',vein:'#c4537a',mid:['#c65a80','#a3426f','#ee8f93'],near:['#87306a','#662053','#b9507f'],glow:'255,214,160',cell:['#b32349','#841536','#dc5a6c']},
+{sky:['#3d1a55','#7c2c68','#c44f6c'],arch:'#552262',vein:'#d58fc4',mid:['#6d2a68','#521d55','#a14c86'],near:['#451548','#310c38','#7b3270'],glow:'255,190,220',cell:['#b8284f','#85173a','#e0607a']},
+{sky:['#ffd0a8','#f0705f','#b32c4c'],arch:'#ff9a7a',vein:'#c93f55',mid:['#e0584f','#b93a4a','#ff9d80'],near:['#a3243f','#7c1835','#d4545c'],glow:'255,232,190',cell:['#8f1534','#660c26','#c43a50']},
+{sky:['#fff0b8','#f2b95f','#c9713f'],arch:'#ffd884',vein:'#d08a35',mid:['#e09a4a','#bf7434','#ffd58a'],near:['#a5552c','#7d3a22','#d58848'],glow:'255,250,215',cell:['#c93a3a','#982430','#ee7a62']},
+{sky:['#ffd3e6','#ee7fb5','#9a4bb0'],arch:'#f7a3cd',vein:'#c457a5',mid:['#d26bb4','#a94b9f','#f7b0d8'],near:['#7f3595','#5f2478','#b362bd'],glow:'255,235,250',cell:['#c92c56','#941a40','#ee6f8c']},
+{sky:['#efe6ff','#b99ae0','#6f5bb5'],arch:'#d6c0f2',vein:'#9a7ace',mid:['#9c84d2','#7763b8','#d3c3f2'],near:['#54449a','#3d307a','#8677c8'],glow:'255,255,240',cell:['#c22f55','#8f1c3f','#e87189']},
+{sky:['#cfc3cc','#94788c','#4b3350'],arch:'#b5a0ae',vein:'#6e4560',mid:['#7d6378','#624a62','#b09aab'],near:['#3f2a45','#2c1b33','#6d5470'],glow:'255,225,215',cell:['#8f2a44','#661a31','#b95068']}];
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let lite=false,bg=null,flow=0,pulse=0,lastD=0;const rnd=(i,k)=>{const v=Math.sin(i*127.1+k*311.7)*43758.5453;return v-Math.floor(v)};
+function paint(){const p=PAL[skin-1],P=Math.max(720,Math.ceil(VW*1.25)),h=VH,sc=Math.min(1.5,devicePixelRatio||1,1600/P),runs=[];
+ const layer=fn=>{const k=document.createElement('canvas');k.width=Math.ceil(P*sc);k.height=Math.ceil(h*sc);const q=k.getContext('2d');q.scale(k.width/P,k.height/h);q.lineCap=q.lineJoin='round';fn(q,(x,w,f)=>{for(const o of[-P,0,P])if(x+o+w>0&&x+o-w<P){q.save();q.translate(x+o,0);f();q.restore()}});return k};
+ const far=layer((q,wrap)=>{const g=q.createLinearGradient(0,0,0,h);p.sky.forEach((c,i)=>g.addColorStop(i/2,c));q.fillStyle=g;q.fillRect(0,0,P,h);
+  // vaulted chamber wall
+  for(let i=0;i<4;i++){const w=P/4;wrap(w*(i+.5),w,()=>{for(let k=0;k<4;k++){q.globalAlpha=.34-.06*k;q.strokeStyle=p.arch;q.lineWidth=w*(.075-.012*k);q.beginPath();const a=w*(.5-.1*k),t=h*(.1+.075*k);q.moveTo(-a,h);q.bezierCurveTo(-a,h*.4,-a*.75,t,0,t);q.bezierCurveTo(a*.75,t,a,h*.4,a,h);q.stroke()}q.globalAlpha=1})}
+  // branching vessels, or the Purkinje network in level 3
+  const twig=(x,y,a,len,w,d,seed,path)=>{const X=x+Math.cos(a)*len,Y=y+Math.sin(a)*len,mx=(x+X)/2+Math.sin(a)*len*.18*(rnd(seed,1)-.5)*2,my=(y+Y)/2-Math.cos(a)*len*.18*(rnd(seed,2)-.5)*2;q.lineWidth=w;q.beginPath();q.moveTo(x,y);q.quadraticCurveTo(mx,my,X,Y);q.stroke();const np=path.concat([[mx,my],[X,Y]]);
+   if(d)for(const e of[-1,1])twig(X,Y,a+e*(.28+rnd(seed,3+e)*.4),len*(.68+rnd(seed,5+e)*.18),w*.68,d-1,seed*2+e+3,np);else runs.push(np)};
+  q.strokeStyle=p.vein;for(let i=0;i<3;i++){const x=P*(i+.3+rnd(i,9)*.4)/3,up=i%2;q.globalAlpha=skin===3?.5:.55;wrap(x,h*.6,()=>{const n=runs.length;twig(0,up?h*.98:-8,up?-1.57:1.57,h*.2,skin===3?6:11,4,i+2,[[0,up?h*.98:-8]]);for(let k=n;k<runs.length;k++)runs[k].x=x})}q.globalAlpha=1});
+ const column=(q,w,c,seed)=>{const side=(e,f)=>{q.moveTo(e*w*2.1,-5);q.bezierCurveTo(e*w*.35,h*.16,e*w*.75,h*.42,e*w*.46,h*.6);q.bezierCurveTo(e*w*.5,h*.84,e*w*1.1,h*.93,e*w*2,h+5);if(f)q.lineTo(-e*0,h+5)};
+  q.fillStyle=c[0];for(const e of[-1,1]){q.beginPath();side(e);q.lineTo(-e*.6,h+5);q.lineTo(-e*.6,-5);q.closePath();q.fill()}
+  q.fillStyle=c[1];q.beginPath();side(1);q.lineTo(w*.5,h+5);q.bezierCurveTo(w*.1,h*.85,w*.12,h*.7,w*.16,h*.58);q.bezierCurveTo(w*.3,h*.4,w*.05,h*.15,w*.7,-5);q.closePath();q.fill();
+  q.strokeStyle=c[2];q.lineWidth=w*.1;q.beginPath();q.moveTo(-w*.75,h*.06);q.bezierCurveTo(-w*.25,h*.2,-w*.52,h*.42,-w*.28,h*.6);q.bezierCurveTo(-w*.3,h*.78,-w*.7,h*.88,-w*1.1,h*.96);q.stroke();
+  q.lineWidth=w*.045;q.globalAlpha=.6;for(let k=0;k<5;k++){const y=h*(.2+.14*k+rnd(seed,k)*.05);q.beginPath();q.moveTo(-w*.2,y);q.quadraticCurveTo(w*.05,y+w*.18,w*.3,y-w*.02);q.stroke()}q.globalAlpha=1};
+ const mid=layer((q,wrap)=>{const n=Math.max(2,Math.round(P/330));for(let i=0;i<n;i++){const x=P*(i+.25+rnd(i,4)*.3)/n,w=40+rnd(i,6)*22;wrap(x,P/n,()=>{
+   // valve leaflet with tendon strings fanning down to the column
+   const L=P/n*.5,lx=L*.95;q.strokeStyle=p.mid[2];q.lineWidth=2.2;for(let k=0;k<7;k++){const a=lx-L*.52+k*L*.17;q.beginPath();q.moveTo(a,h*.13+Math.sin(k/6*3.14)*h*.05);q.quadraticCurveTo(a*.55,h*.34,w*.12,h*.52);q.stroke()}
+   q.fillStyle=p.mid[1];q.beginPath();q.moveTo(lx-L*.75,-5);q.bezierCurveTo(lx-L*.7,h*.14,lx-L*.3,h*.2,lx,h*.2);q.bezierCurveTo(lx+L*.3,h*.2,lx+L*.6,h*.12,lx+L*.7,-5);q.closePath();q.fill();q.fillStyle=p.mid[0];q.beginPath();q.moveTo(lx-L*.75,-5);q.bezierCurveTo(lx-L*.68,h*.12,lx-L*.3,h*.17,lx-L*.05,h*.17);q.bezierCurveTo(lx+L*.2,h*.16,lx+L*.4,h*.08,lx+L*.45,-5);q.closePath();q.fill();
+   column(q,w,p.mid,i)})}});
+ const near=layer((q,wrap)=>{const n=Math.max(1,Math.round(P/560));for(let i=0;i<n;i++){const x=P*(i+.35+rnd(i,14)*.3)/n,w=36+rnd(i,16)*16;wrap(x,P/n,()=>{q.strokeStyle=p.near[1];for(const[a,b,t]of[[w*5,h*.3,.16],[-w*4.4,h*.36,.12]]){q.lineWidth=w*t*2.2;q.beginPath();q.moveTo(0,b);q.quadraticCurveTo(a*.5,b+h*.05,a,-10);q.stroke()}column(q,w,p.near,i+20)})}});
+ bg={lv:skin,w:VW,h:VH,P,far,mid,near,runs:runs.filter((_,i)=>i%5===0),p}}
+function strip(k,off){const P=bg.P;let x=-(((off%P)+P)%P);for(;x<VW;x+=P)c.drawImage(k,x,0,P,VH)}
+const cells=Array.from({length:13},(_,i)=>({x:rnd(i,1),y:.08+rnd(i,2)*.74,z:i<10?.45+rnd(i,3)*.3:.85,r:rnd(i,4),s:.7+rnd(i,5)*.6}));
+function backdrop(now,cx){if(!bg||bg.lv!==skin||bg.w!==VW||bg.h!==VH)paint();const p=bg.p,dt=Math.min(.1,(now-lastD)/1000||0);lastD=now;if(st.mode!=='play'&&!calm)pulse=Math.max(pulse*(1-3*dt),now%920<30?1:0);
+ const hush=boss&&boss.fib&&boss.phase===1,b=calm?.3:pulse;if(!calm)flow+=dt*(hush?.02:.25+1.9*pulse);
+ strip(bg.far,cx*U*.1);
+ if(skin===3&&!hush){c.fillStyle='#fff0fa';for(let i=0;i<bg.runs.length;i++){const q=bg.runs[i],f=((now/1500+rnd(i,7))%1)*(q.length-1),k=Math.floor(f),u=f-k,a=q[k],d=q[k+1];if(!d)continue;let x=(q.x+a[0]+(d[0]-a[0])*u-cx*U*.1)%bg.P;if(x<0)x+=bg.P;c.globalAlpha=.35;c.beginPath();c.arc(x,a[1]+(d[1]-a[1])*u,7,0,7);c.fill();c.globalAlpha=.95;c.beginPath();c.arc(x,a[1]+(d[1]-a[1])*u,3,0,7);c.fill()}c.globalAlpha=1}
+ // light from above, brighter with each beat
+ if(!lite){const g=c.createRadialGradient(VW*.6,-VH*.1,0,VW*.6,-VH*.1,VH*1.05);g.addColorStop(0,`rgba(${p.glow},${.5+.38*b})`);g.addColorStop(1,`rgba(${p.glow},0)`);c.fillStyle=g;c.fillRect(0,0,VW,VH);
+ c.fillStyle=`rgba(${p.glow},${.07+.09*b})`;for(let i=0;i<3;i++){const x=VW*(.2+.33*i)+Math.sin(now/2600+i*2)*VW*.04*(calm?0:1)-cx*U*.03%60;c.beginPath();c.moveTo(x,-5);c.lineTo(x+VW*.09,-5);c.lineTo(x-VW*.06,VH);c.lineTo(x-VW*.3,VH);c.closePath();c.fill()}}
+ const swim=(lo,hi)=>{for(const q of cells){if(skin===8&&q.r<.6)continue;if(q.z<lo||q.z>=hi)continue;const span=VW+160;let x=(q.x*span*1.7+flow*70*q.z*q.s-cx*U*q.z*.55)%span;if(x<0)x+=span;x-=80;const y=q.y*VH+Math.sin(flow*1.3+q.r*9)*14,R=(12+13*q.s)*q.z*Math.min(1.25,VH/480),t=flow*.8*q.s+q.r*6.3,w=.34+.66*Math.abs(Math.cos(t));c.save();c.translate(x,y);c.rotate(q.r*6+flow*.25*(q.r-.5));c.fillStyle=p.cell[1];c.beginPath();c.ellipse(R*.06,R*.12,R*w,R,0,0,7);c.fill();c.fillStyle=p.cell[0];c.beginPath();c.ellipse(0,0,R*w,R*.96,0,0,7);c.fill();c.fillStyle=p.cell[1];c.beginPath();c.ellipse(0,R*.03,R*w*.52,R*.5,0,0,7);c.fill();c.strokeStyle=p.cell[2];c.lineWidth=R*.12;c.beginPath();c.ellipse(0,0,R*w*.8,R*.78,0,3.4,4.9);c.stroke();c.restore()}};
+ c.globalAlpha=.6;swim(0,.6);c.globalAlpha=1;strip(bg.mid,cx*U*.24);c.globalAlpha=.85;if(!lite)swim(.6,.8);c.globalAlpha=1;strip(bg.near,cx*U*.42)}
+function bolt(a,b){c.fillStyle='#4a0f2a';c.beginPath();c.moveTo(a+U*.08,b-U*.27);c.lineTo(a-U*.17,b+U*.05);c.lineTo(a,b+U*.05);c.lineTo(a-U*.08,b+U*.27);c.lineTo(a+U*.17,b-U*.05);c.lineTo(a,b-U*.05);c.closePath();c.fill()}
+function redCell(x,y,q){c.fillStyle='#7d1430';c.beginPath();c.ellipse(x,y+q*.12,q,q*.8,0,0,7);c.fill();c.fillStyle='#e0304e';c.beginPath();c.ellipse(x,y,q,q*.76,0,0,7);c.fill();c.fillStyle='#a81c3c';c.beginPath();c.ellipse(x,y+q*.04,q*.5,q*.34,0,0,7);c.fill();c.fillStyle='rgba(255,255,255,.55)';c.beginPath();c.ellipse(x-q*.45,y-q*.38,q*.22,q*.1,-.5,0,7);c.fill()}
+function face(px,py,q,dx,dead){for(const k of[-1,1]){if(dead){c.strokeStyle='#2a0818';c.lineWidth=q*.14;c.beginPath();c.moveTo(px+k*q*.42-q*.2,py);c.lineTo(px+k*q*.42+q*.2,py);c.stroke();continue}c.fillStyle='#fff';c.beginPath();c.arc(px+k*q*.42,py,q*.3,0,7);c.fill();c.fillStyle='#2a0818';c.beginPath();c.arc(px+k*q*.42+dx*q*.1,py+q*.04,q*.14,0,7);c.fill();c.strokeStyle='#2a0818';c.lineWidth=q*.13;c.beginPath();c.moveTo(px+k*q*.82,py-q*.5);c.lineTo(px+k*q*.16,py-q*.24);c.stroke()}}
+/* Gates, switches, red cells, pathways, clot and the bosses of levels 4 to 8 */
+function scenery(now,X,Y,x0,x1){const see=x=>x>x0-3&&x<x1+4;c.lineCap='round';
+ for(const q of gates.values()){if(!see(q.x))continue;const px=X(q.x),a=Y(q.y),b=Y(q.y1+1),m=(a+b)/2,open=!q.shut,len=(b-a)/2*(open?.24:1);
+  if(q.c==='V')for(const[y,d]of[[a,1],[b,-1]]){c.fillStyle='#6b1636';c.beginPath();c.moveTo(px-U*.35,y);c.quadraticCurveTo(px-U*.1,y+d*len*.8,px+U*.5,y+d*(len+U*.05));c.quadraticCurveTo(px+U*1.1,y+d*len*.8,px+U*1.35,y);c.closePath();c.fill();c.fillStyle=open?'#ffc9b4':'#ffe7d6';c.beginPath();c.moveTo(px-U*.2,y);c.quadraticCurveTo(px+U*.05,y+d*len*.72,px+U*.5,y+d*len*.95);c.quadraticCurveTo(px+U*.95,y+d*len*.72,px+U*1.2,y);c.closePath();c.fill()}
+  else for(let k=0;k<3;k++){const y=a+(b-a)*(open?.05*k:0),hh=(b-a)*(open?.05:1);c.fillStyle='#2a0818';rr(px+U*(.02+k*.33),y,U*.28,hh,U*.12);c.fill();c.fillStyle=open?(q.node&&(q.node.k!==4||q.pm.next<.8)&&Math.floor(now/110)%2?'#ffd447':'#8de0b0'):'#e0115f';rr(px+U*(.07+k*.33),y+U*.05,U*.18,Math.max(1,hh-U*.1),U*.08);c.fill()}
+  if(q.c==='V'&&arena&&!open)face(px+U*.5,m-U*.9,U*.8,Math.sign(pl.x-q.x))}
+ /* Alternans dial: fills up to the next beat, gold L for long and pink S for short */
+ const dial=(t,next,cl)=>{if(!t||!see(t.x))return;const long=(t.n+(t.flip?1:0))%2===0,px=X(t.x+.5),py=Y(t.y-1.15),q=U*.62;c.fillStyle='#2a0818';c.beginPath();c.arc(px,py,q*1.16,0,7);c.fill();c.fillStyle='#5b2440';c.beginPath();c.arc(px,py,q,0,7);c.fill();c.fillStyle=long?'#ffcf3f':'#f06db4';c.beginPath();c.moveTo(px,py);c.arc(px,py,q,-1.5708,-1.5708+6.2832*Math.max(.001,Math.min(1,1-next/cl)));c.closePath();c.fill();c.fillStyle='#fff4dc';c.beginPath();c.arc(px,py,q*.62,0,7);c.fill();c.fillStyle='#4a0f2a';c.font=`800 ${U*.6}px Nunito,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(long?'L':'S',px,py+U*.03)};
+ for(const t of tis)if(t.al&&t.c==='P')dial(t,t.next,t.cl);
+ if(arena&&arena.kind==='pace'&&!arena.done)dial(tm.get(key(arena.x+(arena.side>0?8:21),H-2)),arena.next,[1,2.4,2.8,3.2][arena.hp]);
+ for(const p of plates){if(!see(p.x))continue;const px=X(p.x),py=Y(p.y),d=p.in?.08:.22;c.fillStyle='#2a0818';rr(px-U*.55,py-U*.12,U*1.1,U*.12,U*.05);c.fill();c.fillStyle=sw[p.g]?'#13b38b':'#e0115f';rr(px-U*.4,py-U*(d+.1),U*.8,U*d,U*.08);c.fill()}
+ for(const q of reds)if(see(q.x)&&q.cool<=0){const px=X(q.x),py=Y(q.y-.75+Math.sin(now/300)*.08);c.fillStyle='rgba(255,250,225,'+(.55+.25*Math.sin(now/220))+')';c.beginPath();c.arc(px,py,U*.8,0,7);c.fill();redCell(px,py,U*.52);c.fillStyle='#fff';c.font=`800 ${U*.4}px Nunito,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText('O2',px,py+U*.03)}
+ if(st.carry&&!st.dead)redCell(X(pl.x),Y(pl.y-PH-.75),U*.36);
+ for(const k of clot){if(!k.on||!see(k.x))continue;const px=X(k.x),py=Y(k.y),q=(k.x*7+k.y*13)%5;c.fillStyle='#3d0a1c';c.fillRect(px-.5,py-.5,U+1,U+1);c.fillStyle=['#8a1030','#74102c','#981a38','#6a0c26','#84142f'][q];c.beginPath();c.ellipse(px+U*.5,py+U*.5,U*.47,U*.4,q,0,7);c.fill();c.strokeStyle='rgba(255,214,190,.45)';c.lineWidth=U*.05;c.beginPath();c.moveTo(px,py+U*(q*.2));c.quadraticCurveTo(px+U*.5,py+U*.6,px+U,py+U*(1-q*.2));c.stroke()}
+ const a=arena;if(!a||a.x>x1+3||a.x+a.w<x0)return;const look=x=>Math.sign(pl.x-x);
+ if(a.kind==='clot'&&!a.done)face(X(a.x+29.5),Y(H-5.6),U*1.5,look(a.x+29));
+ if(a.kind==='pfa'){for(const q of a.targets){const x=X(q.x),y=Y(q.y);if(!see(q.x))continue;c.fillStyle='#2a0818';rr(x-U*.6,y-U*.22,U*1.2,U*.2,U*.08);c.fill();c.fillStyle=q.on?'#a8937c':'#8057c0';rr(x-U*.48,y-U*.68,U*.96,U*.48,U*.15);c.fill();c.fillStyle='#fff4dc';c.font=`800 ${U*.4}px Nunito,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText((q.id===a.order[0]?'★':'')+q.id,x,y-U*.45)}
+  const cx=X(a.x+16),cy=Y(H-5.5),R=U*1.6;if(cx>-U*4&&cx<VW+U*4){c.lineWidth=U*.28;for(let k=0;k<4;k++){const q=a.targets.find(t=>t.id===k+1),angle=-Math.PI/2+k*Math.PI/2;c.strokeStyle=q&&q.on?'#fff4dc':'#e0115f';c.beginPath();c.arc(cx,cy,R,angle-.65,angle+.65);c.stroke();const tx=cx+Math.cos(angle)*R*1.55,ty=cy+Math.sin(angle)*R*1.55;c.fillStyle='#4a0f2a';c.font=`800 ${U*.38}px Nunito,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText((k+1===a.order[0]?'★':'')+(k+1),tx,ty)}c.fillStyle='#4a0f2a';c.font=`800 ${U*.34}px Nunito,sans-serif`;c.fillText(a.done?'ISOLATED':'PV',cx,cy);c.font=`800 ${U*.28}px Nunito,sans-serif`;c.fillText('★ first → opposite → smaller',cx,cy-R*2.05)}}
+ if(a.kind==='rings'&&!st.term)for(const t of ring)if(t.a<DELAY&&see(t.x)){const px=X(t.x+.5),py=Y(t.y+.35);c.fillStyle='#2a0f45';c.beginPath();c.arc(px,py,U*.85,0,7);c.fill();c.fillStyle='#ff9f2e';c.beginPath();c.arc(px,py,U*.72,0,7);c.fill();face(px,py,U*.75,look(t.x));break}
+ if(a.kind==='kent')a.paths.forEach((x,i)=>{const cut=tis.some(t=>t.path===i&&t.burnt),px=X(x+.5),y0=Y(H-8),y1=Y(H-2);c.fillStyle='#2a0f45';rr(px-U*.45,y0,U*.9,y1-y0,U*.3);c.fill();c.fillStyle=cut?'#a8937c':'#7a5bc0';rr(px-U*.33,y0+U*.1,U*.66,y1-y0-U*.2,U*.24);c.fill();c.strokeStyle=cut?'#3a1a14':'#c9b6f2';c.lineWidth=U*.09;for(let k=0;k<6;k++){c.beginPath();c.moveTo(px-U*.22,y0+U*(.7+k*.9));c.lineTo(px+U*.22,y0+U*(.45+k*.9));c.stroke()}if(!cut)face(px,y0+U*1.1,U*.5,look(x))});
+ if(a.kind==='pace'){const b=pacer(),px=X(b.x),py=Y(b.y),q=U*1.05,hot=a.next<.35&&!a.done;c.strokeStyle='#2a0818';c.lineWidth=U*.16;const e=X(a.x+(a.side>0?8.5:21.5));c.beginPath();c.moveTo(px,py-q);c.bezierCurveTo(px,py-q*4,e,Y(H-7),e,Y(H-2));c.stroke();c.fillStyle='#2a0818';rr(px-q*1.08,py-q*1.95,q*2.16,q*1.98,q*.75);c.fill();c.fillStyle=a.done?'#a8937c':hot?'#fff':'#c9ccd8';rr(px-q,py-q*1.88,q*2,q*1.82,q*.7);c.fill();c.fillStyle=a.done?'#8a7762':'#8f94a8';rr(px-q,py-q*.75,q*2,q*.69,[0,0,q*.65,q*.65]);c.fill();c.fillStyle='#2a0818';rr(px-q*.5,py-q*2.2,q,q*.36,q*.1);c.fill();face(px,py-q*1.15,q*.85,look(b.x),a.done);for(let k=0;k<3;k++){c.fillStyle=k<a.hp?'#e0115f':'#5b6074';c.beginPath();c.arc(px+(k-1)*q*.42,py-q*.38,q*.13,0,7);c.fill()}}}
+function draw(now){
+ const sg=SEGS[Math.max(0,st.seg)],goalU=Math.max(9,Math.min(VW/(sg.view||18),(VH-B)/(sg.tall||12.5)));U=view0?goalU:U+(goalU-U)*.07;
+ const vw=VW/U,vh=VH/U,look=st.mode==='title'?3:pl.f*1.6;let tx=pl.x-vw*.42+look;
+ if(sg.mid)tx=Math.max(pl.x-vw+1.2,Math.min(pl.x-1.2,segX[SEGS.indexOf(sg)]+sg.mid-vw/2)); // hold the whole circuit in view
+ tx=Math.max(0,Math.min(W-vw,tx));st.cam=view0?tx:st.cam+(tx-st.cam)*.09;
+ const low=H-vh+.2+B/U+Math.max(0,vh-B/U-H)*.3,ty=sg.mid?low:Math.min(low,Math.max(pl.y-vh*.62,-3));st.cy=view0?ty:st.cy+(ty-st.cy)*.07;view0=false;const cx=st.cam,cy=Math.min(st.cy,low);
+ backdrop(now,cx);
+ if(ho&&!ho.practice){const q=hr(ho.at||0),k=q>=21||q<5?'rgba(18,8,62,.55)':q>=19?'rgba(70,20,80,.38)':q>=17?'rgba(200,70,20,.2)':q<7?'rgba(120,60,110,.3)':'';if(k){c.fillStyle=k;c.fillRect(0,0,VW,VH)}}
+ {const y=(H-.5-cy)*U,wv=(o,a)=>{c.beginPath();c.moveTo(-5,VH+5);for(let x=-10;x<=VW+14;x+=12){const X=x+cx*U;c.lineTo(x,y+o+Math.sin(X/34+(calm?0:now/520))*a+Math.sin(X/71-(calm?0:now/840))*a*.8)}c.lineTo(VW+14,VH+5);c.closePath();c.fill()};
+  c.fillStyle='#e2435f';wv(-U*.16,U*.1);c.fillStyle='#a5173f';wv(0,U*.1);c.fillStyle='#7c0f33';wv(U*.55,U*.08);c.fillStyle='#5c0b29';wv(U*1.3,U*.06)}
+ const X=x=>(x-cx)*U,Y=y=>(y-cy)*U,x0=Math.max(0,Math.floor(cx)),x1=Math.min(W-1,Math.ceil(cx+vw));
+ for(let y=0;y<H;y++)for(let x=x0;x<=x1;x++){const t=g[y][x];if(!'#XIp'.includes(t)||t==='.')continue;const px=X(x),py=Y(y),top=y===0||(g[y-1][x]!=='#'&&g[y-1][x]!=='X');
+  if(t==='#'){c.fillStyle='#8c2444';c.fillRect(px-.5,py-.5,U+1,U+1);const o=y%2;c.strokeStyle='#73193a';c.lineWidth=U*.05;c.beginPath();for(let k=0;k<4;k++){c.moveTo(px+U*(.14+k*.25),py+U*.25);c.lineTo(px+U*(.14+k*.25),py+U*.8)}c.moveTo(px,py+U);c.lineTo(px+U,py+U);c.stroke();
+   if((x+o*2)%4===0){c.fillStyle='#5b1330';c.beginPath();c.ellipse(px+U*.5,py+U*.55,U*.3,U*.15,0,0,7);c.fill()}
+   if(top){c.fillStyle='#ff9d8a';rr(px-.5,py-U*.04,U+1,U*.26,U*.06);c.fill();c.fillStyle='#ffd0b8';c.fillRect(px-.5,py-U*.04,U+1,U*.08)}}
+  else if(t==='I'){c.fillStyle='#a8937c';c.fillRect(px-.5,py,U+1,U*.7);c.fillStyle='#fff4dc';c.fillRect(px-.5,py,U+1,U*.4)}
+  else if(t==='p'){c.fillStyle='#bd842b';c.fillRect(px-.5,py-.5,U+1,U+1);c.fillStyle='#f1d078';c.beginPath();c.ellipse(px+U*.5,py+U*.5,U*.43,U*.35,0,0,7);c.fill();c.fillStyle='#ffe9a0';c.beginPath();c.arc(px+U*.32,py+U*.32,U*.1,0,7);c.fill()}
+  else if(boss&&Math.abs(x+.5-boss.x)<2&&Math.abs(y+.5-boss.y)<2)continue;
+  else{c.fillStyle='#d9c9b4';c.fillRect(px-.5,py-.5,U+1,U+1);c.strokeStyle='#a8937c';c.lineWidth=U*.07;c.beginPath();for(let k=0;k<3;k++){c.moveTo(px,py+U*(.3+k*.27));c.bezierCurveTo(px+U*.3,py+U*(.05+k*.3),px+U*.6,py+U*(.55+k*.2),px+U,py+U*(.3+k*.27))}c.stroke();if(top){c.fillStyle='#fff4dc';c.fillRect(px-.5,py-.5,U+1,U*.12)}}}
+ if(VH/U>H-cy)for(let x=x0;x<=x1;x++)if('#X'.includes(g[H-1][x])){c.fillStyle='#4a0f2a';c.fillRect(X(x)-.5,Y(H)-.5,U+1,VH)}
+ for(const t of tis){if(t.x<x0-1||t.x>x1+1)continue;const px=X(t.x)+U*.04,py=Y(t.y),w='Ft'.includes(t.c)?U*1.01:U*.92,h=U*('Ft'.includes(t.c)?.42:.72);
+  if(t.c==='s'){ // sheet cells are plain rectangles, to keep 300 of them fast
+   const q=U*.9;if(t.burnt){c.fillStyle='#3a1a14';c.fillRect(px,py,q,q);c.fillStyle='#fff4dc';c.fillRect(px+q*.35,py+q*.35,q*.3,q*.3)}
+   else if(lit(t)){const f=t.a/t.A;c.fillStyle=t.a<.14?'#fffbe6':mix([255,226,92],[255,120,48],f);if(t.A-t.a<.3)c.fillStyle='#ffc3a0';c.fillRect(px,py,q,q);c.fillStyle='rgba(120,40,10,.35)';c.fillRect(px,py+q*.86,q,q*.14)}
+   else if(resting(t)<0){c.fillStyle=mix([52,98,176],[150,160,205],(t.a-t.A)/t.R);c.fillRect(px,py,q,q)}
+   else{c.fillStyle='rgba(255,244,220,.42)';c.fillRect(px,py,q,q)}continue}
+  if(t.c==='k')continue;
+  if(t.burnt){c.fillStyle='#8a7762';rr(px,py,w,h,U*.2);c.fill();c.fillStyle='#fff4dc';c.fillRect(px+U*.1,py+h*.45,w-U*.2,U*.08);continue}
+  if(t.hold||t.c==='u'){const up=t.push&&t.a<.5?Math.sin(t.a/.5*Math.PI)*U*.42:0,on=lit(t),near=t.src&&!on&&t.src.next<.8?1-t.src.next/.8:0,f=t.a/t.A,x=px-U*.04,y=py-up,hh=t.push?U*.95:U;c.fillStyle=on?mix([255,214,110],[240,104,74],f):resting(t)<0?'#9a4478':t.push?'#d9486a':'#a3566f';c.fillRect(x-.5,y,U+1,hh+up);if(near){c.fillStyle=`rgba(255,226,110,${near*.8})`;c.fillRect(x-.5,y+hh*(1-near),U+1,hh*near)}c.fillStyle=on||near>.5?'#fff6d6':'#ffb3a8';c.fillRect(x-.5,y,U+1,U*.14);c.strokeStyle='rgba(74,15,42,.45)';c.lineWidth=U*.05;c.beginPath();for(let k=0;k<4;k++){c.moveTo(x+U*(.14+k*.25),y+U*.28);c.lineTo(x+U*(.14+k*.25),y+hh+up-U*.14)}c.stroke();if(t.c==='P')bolt(x+U*.5,y+U*.52);continue}
+  if(t.c==='N'){const f=lit(t)&&t.a<.4;c.fillStyle='#fff4dc';c.fillRect(px+U*.02,py,U*.09,U*.72);c.fillRect(px+U*.8,py,U*.09,U*.72);c.strokeStyle=f?'#fffbe6':'rgba(74,15,42,.4)';c.lineWidth=U*(f?.1:.04);for(let k=0;k<3;k++){const y=py+U*(.14+k*.22);c.beginPath();c.moveTo(px+U*.14,y);for(let i=1;i<5;i++)c.lineTo(px+U*(.14+i*.165),y+(f?Math.sin(now/30+i*2+k)*U*.09:0));c.stroke()}continue}
+  if(t.g&&!open(t)){c.fillStyle='#4a0f2a';rr(px,py,w*.3,h,U*.1);c.fill();rr(px+w*.7,py,w*.3,h,U*.1);c.fill();c.fillStyle='#e0115f';c.beginPath();c.arc(px+w/2,py+h/2,U*.13,0,7);c.fill();continue}
+  if(lit(t)){const f=t.a/t.A,warn=t.A-t.a<.4;c.fillStyle='#a63c10';rr(px,py+U*.07,w,h,U*.2);c.fill();c.fillStyle=t.a<.12?'#fffbe6':t.al&&!t.long?mix([255,170,222],[214,60,150],f):t.o2?mix([205+50*t.o2.o,190+36*t.o2.o,175-83*t.o2.o],[165+90*t.o2.o,120+8*t.o2.o,125-77*t.o2.o],f):mix([255,226,92],[255,128,48],f);if(warn)c.fillStyle='#ffc3a0';rr(px,py,w,h,U*.2);c.fill();c.fillStyle='rgba(255,255,255,.6)';rr(px+U*.12,py+U*.08,w-U*.24,U*.1,U*.05);c.fill()}
+  else if(resting(t)<0){const f=(t.a-t.A)/t.R;c.globalAlpha=.75-.3*f;c.fillStyle='#2b5fa8';rr(px,py,w,h,U*.2);c.fill();c.globalAlpha=1;c.fillStyle='#bfe0ff';rr(px+U*.12,py+h-U*.2,(w-U*.24)*f,U*.1,U*.05);c.fill()}
+  else{c.fillStyle=t.c==='Q'?'rgba(122,53,184,.3)':'rgba(255,244,220,.28)';rr(px,py,w,h,U*.2);c.fill();c.strokeStyle=t.c==='Q'?'#7a35b8':'#fff4dc';c.lineWidth=Math.max(1.5,U*.05);c.stroke()}
+  if(t.c==='<'||t.c==='>'){const a=px+w/2,b=py+h/2,d=t.c==='>'?1:-1;c.fillStyle='#4a0f2a';c.beginPath();c.moveTo(a+d*U*.34,b);c.lineTo(a-d*U*.22,b-U*.3);c.lineTo(a-d*U*.22,b+U*.3);c.closePath();c.fill()}
+  if(t.g){c.fillStyle='#0b6e74';for(let k=0;k<3;k++){rr(px+w*.12,py+h*(.14+k*.27),w*.76,h*.17,h*.08);c.fill()}}
+  if(t.c==='n'){const n=t.node?0:t.k;c.fillStyle='#4a0f2a';c.beginPath();c.arc(px+w/2,py+h*.3,U*.78,0,7);c.fill();c.fillStyle=lit(t)?'#ffd447':'#ff9d6b';c.beginPath();c.arc(px+w/2,py+h*.3,U*.66,0,7);c.fill();c.fillStyle='#4a0f2a';c.font=`400 ${U*.8}px 'Lilita One',sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(n===4?'X':n||'AV'.slice(0,2),px+w/2,py+h*.36)}
+  if(t.c==='P')bolt(px+w/2,py+h/2)}
+ scenery(now,X,Y,x0,x1);
+ c.textAlign='center';c.textBaseline='middle';
+ for(const life of extraLives){if(life.got||life.x<x0-1||life.x>x1+2)continue;const px=X(life.x),py=Y(life.y+Math.sin(now/300+life.x)*.08);c.save();c.translate(px,py);c.fillStyle='#fff4dc';c.beginPath();c.arc(0,0,U*.43,0,7);c.fill();c.fillStyle='#d1245b';c.beginPath();c.moveTo(0,U*.2);c.bezierCurveTo(-U*.5,-U*.1,-U*.24,-U*.32,0,-U*.14);c.bezierCurveTo(U*.24,-U*.32,U*.5,-U*.1,0,U*.2);c.fill();c.restore()}
+ for(const o of ions){if(o.got||o.x<x0-1||o.x>x1+2)continue;const px=X(o.x),py=Y(o.y+Math.sin(now/300+o.x)*.08);c.fillStyle='#4a0f2a';c.beginPath();c.arc(px,py+U*.05,U*.33,0,7);c.fill();c.fillStyle='#fff4dc';c.beginPath();c.arc(px,py,U*.32,0,7);c.fill();c.fillStyle='#c2265a';c.font=`800 ${U*.32}px Nunito,sans-serif`;c.fillText('Ca',px,py+U*.02)}
+ { // AV node gate
+  const a=X(goal.x),b=Y(goal.y);if(a>-U*3&&a<VW+U*3){c.fillStyle='#0b6e74';rr(a-U*1.1,b-U*2.9,U*2.2,U*2.9,[U*1.1,U*1.1,0,0]);c.fill();c.fillStyle='#0fa3a3';rr(a-U*.95,b-U*2.9,U*1.75,U*2.9,[U*.95,U*.95,0,0]);c.fill();c.fillStyle=shutOut()?'#2a0818':'#ffe25c';rr(a-U*.6,b-U*1.9,U*1.2,U*1.9,[U*.6,U*.6,0,0]);c.fill();c.fillStyle='#fff';c.font=`400 ${U*.55}px 'Lilita One',sans-serif`;c.fillText(lv===10?'Exit':lv===9?'V':['AV','His','LV','Ao','RV','LA','LV','Exit'][skin-1],a,b-U*2.3)}}
+
+ const capsule=(px,py,k)=>{const w=U*.86,h=U*.6,C={H:'#d61f5c',K:'#2b5fa8',A:'#0b8f72',L:'#c2761a',J:'#7550b7'}[k];c.fillStyle='#2a0818';rr(px-w/2-U*.06,py-h/2-U*.06,w+U*.12,h+U*.12,h);c.fill();c.fillStyle=C;rr(px-w/2,py-h/2,w,h,h/2);c.fill();c.fillStyle='rgba(255,255,255,.4)';rr(px-w*.36,py-h*.38,w*.72,h*.18,h*.09);c.fill();c.fillStyle='#fff';c.font=`800 ${U*.46}px Nunito,sans-serif`;c.fillText({H:'+',K:'K',A:'E',L:'t',J:'⚡'}[k],px,py+U*.04)};
+ for(const b of blocks){if(b.x<x0-1||b.x>x1+1)continue;const px=X(b.x),py=Y(b.y)-(b.b>0?U*.2:0),f=b.cool<=0;c.fillStyle='#4a0f2a';rr(px,py,U,U,U*.3);c.fill();c.fillStyle=f?'#ffd447':'#a86a78';rr(px+U*.07,py+U*.05,U*.86,U*.84,U*.26);c.fill();if(f){c.fillStyle='rgba(255,255,255,'+(.35+.25*Math.sin(now/250))+')';c.beginPath();c.arc(px+U*.5,py+U*.47,U*.34,0,7);c.fill();c.fillStyle='#c2265a';for(const[a,d]of[[.36,.36],[.64,.4],[.5,.64]]){c.beginPath();c.arc(px+U*a,py+U*d,U*.1,0,7);c.fill()}}}
+ for(const i of items)if(i.l>3||Math.floor(i.l*8)%2)capsule(X(i.x),Y(i.y)-U*.34,i.k);
+ for(const z of sites){const px=X(z.x),py=Y(z.y);
+  if(boss.fib){if(z.on)continue;const b=py-U*(.75+.08*Math.sin(now/200)),k=U*1.5;c.fillStyle='#2a0818';c.beginPath();c.arc(px,b,U*.72,0,7);c.fill();c.fillStyle='#e0115f';c.beginPath();c.arc(px,b,U*.6,0,7);c.fill();c.fillStyle='#fff';c.beginPath();for(const[x,y]of[[.08,-.3],[-.2,.05],[-.02,.05],[-.08,.3],[.2,-.05],[.02,-.05]])c.lineTo(px+x*k,b+y*k);c.closePath();c.fill();continue}c.strokeStyle='#2a0818';c.lineWidth=U*.3;c.lineCap='round';c.beginPath();c.moveTo(px,py-U*.1);c.lineTo(px,py-U*1.1);c.stroke();c.strokeStyle=z.on?'#a8937c':'#fff';c.lineWidth=U*.18;c.stroke();c.fillStyle='#2a0818';c.beginPath();c.arc(px,py-U*1.2,U*(z.on?.24:.36+.06*Math.sin(now/160)),0,7);c.fill();c.fillStyle=z.on?'#a8937c':'#e0115f';c.beginPath();c.arc(px,py-U*1.2,U*(z.on?.16:.27+.06*Math.sin(now/160)),0,7);c.fill()}
+ if(boss&&!boss.fib&&boss.x>x0-3&&boss.x<x1+3){const px=X(boss.x),py=Y(boss.y),off=st.term;c.fillStyle='#2a0f45';c.fillRect(px-U*2,py-U*2,U*4,U*4);c.fillStyle=off?'#a8937c':'#7a35b8';c.beginPath();c.arc(px,py,U*1.85,0,7);c.fill();
+  c.strokeStyle=off?'#8a7762':'#c99bf0';c.lineWidth=U*.16;c.beginPath();const w0=off?0:now/446;for(let i=0;i<46;i++){const a=i*.2,q=U*(.12+i*.036);c.lineTo(px+Math.cos(a+w0)*q,py+Math.sin(a+w0)*q)}c.stroke();
+  const dx=Math.sign(pl.x-boss.x)*U*.1;for(const k of[-1,1]){if(off){c.strokeStyle='#2a0818';c.lineWidth=U*.12;c.beginPath();c.moveTo(px+k*U*.7-U*.25,py-U*.35);c.lineTo(px+k*U*.7+U*.25,py-U*.35);c.stroke();continue}c.fillStyle='#fff';c.beginPath();c.arc(px+k*U*.68,py-U*.35,U*.42,0,7);c.fill();c.fillStyle='#2a0818';c.beginPath();c.arc(px+k*U*.68+dx,py-U*.28,U*.2,0,7);c.fill();c.strokeStyle='#2a0818';c.lineWidth=U*.16;c.beginPath();c.moveTo(px+k*U*1.2,py-U*1.02);c.lineTo(px+k*U*.3,py-U*.68);c.stroke()}
+  c.fillStyle='#2a0818';rr(px-U*.55,py+U*.55,U*1.1,off?U*.14:U*.45,U*.2);c.fill()}
+ for(const q of shots){const px=X(q.x),py=Y(q.y);c.fillStyle='#2a0f45';c.beginPath();c.arc(px,py,U*.42,0,7);c.fill();c.fillStyle='#ff8af0';c.beginPath();c.arc(px,py,U*.28,0,7);c.fill()}
+ for(const e of foes){if(e.dead<0||e.x<x0-1||e.x>x1+2)continue;const px=X(e.x),py=Y(e.y),q=e.dead>0?.35:1,near=e.next<.4;c.save();c.translate(px,py);c.scale(1,q);c.fillStyle='#3c1a5e';c.beginPath();for(let i=0;i<20;i++){const r=(i%2?.38:.52)*U,an=i/20*6.283+Math.sin(now/200)*.08;c.lineTo(Math.cos(an)*r,-U*.46+Math.sin(an)*r*.88)}c.closePath();c.fill();c.fillStyle=near?'#ffb8f0':'#8a4cc4';c.beginPath();c.ellipse(0,-U*.46,U*.36,U*.32,0,0,7);c.fill();
+  for(const k of[-1,1]){c.fillStyle='#fff';c.beginPath();c.arc(k*U*.14+e.d*U*.05,-U*.48,U*.11,0,7);c.fill();c.fillStyle='#240b3a';c.beginPath();c.arc(k*U*.14+e.d*U*.09,-U*.46,U*.055,0,7);c.fill();c.strokeStyle='#240b3a';c.lineWidth=U*.06;c.beginPath();c.moveTo(k*U*.26+e.d*U*.05,-U*.68);c.lineTo(k*U*.05+e.d*U*.05,-U*.6);c.stroke()}c.restore()}
+ if(!st.dead&&!(st.inv>0&&Math.floor(st.inv*12)%2)){const px=X(pl.x),py=Y(pl.y),z=pl.big?1.42:1,q=pl.sq,ph=pl.run*4;c.save();c.translate(px,py);c.scale(pl.f*(1+q)*z,(1-q)*z);if(st.ca>SAFE){const w=st.rel<.6?.75:.35+.1*Math.sin(now/120);c.fillStyle='rgba(255,90,60,'+w+')';c.beginPath();c.arc(0,-U*.5,U*(st.rel<.6?.8:.62),0,7);c.fill()}
+  c.fillStyle='#4a0f2a';for(const k of[0,Math.PI]){const sw=pl.ground&&Math.abs(pl.vx)>.3?Math.sin(ph+k):k?-.5:.5;c.beginPath();c.ellipse(sw*U*.2+U*.05,-U*.08-Math.max(0,Math.cos(ph+k))*U*.06*(Math.abs(pl.vx)>.3),U*.17,U*.1,0,0,7);c.fill()}
+  c.strokeStyle='#076060';c.lineWidth=U*.07;c.lineCap='round';c.beginPath();c.moveTo(0,-U*.85);c.quadraticCurveTo(-U*.05-pl.vx*pl.f*U*.02,-U*1.1,-U*.12-pl.vx*pl.f*U*.02,-U*1.12);c.stroke();c.fillStyle=st.cool>0?'#fff':'#ffd447';const mark=character??0,mx=-U*.12-pl.vx*pl.f*U*.02,my=-U*1.14;c.beginPath();if(mark===0){c.arc(mx,my,U*.1,0,7)}else if(mark===1){c.moveTo(mx+U*.05,my-U*.17);c.lineTo(mx-U*.09,my+U*.01);c.lineTo(mx,my+U*.01);c.lineTo(mx-U*.05,my+U*.18);c.lineTo(mx+U*.11,my-U*.04);c.lineTo(mx+U*.02,my-U*.04);c.closePath()}else if(mark===2){c.rect(mx-U*.035,my-U*.15,U*.07,U*.3);c.rect(mx-U*.15,my-U*.035,U*.3,U*.07)}else if(mark===3){for(let i=0;i<8;i++){const a=i*Math.PI/4-Math.PI/2,r=U*(i%2?.07:.17);c.lineTo(mx+Math.cos(a)*r,my+Math.sin(a)*r)}c.closePath()}else{c.arc(mx,my-U*.1,U*.055,0,7);c.moveTo(mx+U*.06,my);c.arc(mx,my,U*.06,0,7);c.moveTo(mx+U*.055,my+U*.1);c.arc(mx,my+U*.1,U*.055,0,7)}c.fill();
+  c.fillStyle=CHARACTERS[character??0].edge;c.beginPath();c.ellipse(0,-U*.5,U*([.42,.46,.38,.44,.39][character??0]),U*([.4,.36,.43,.39,.44][character??0]),0,0,7);c.fill();c.fillStyle=st.epi>0?'#1fd694':st.drug>0?'#3f8fe0':CHARACTERS[character??0].body;c.beginPath();c.ellipse(U*.03,-U*.53,U*([.37,.41,.33,.39,.34][character??0]),U*([.34,.30,.37,.33,.38][character??0]),0,0,7);c.fill();c.fillStyle='rgba(255,255,255,.45)';c.beginPath();c.ellipse(-U*.12,-U*.73,U*.12,U*.05,-.4,0,7);c.fill();
+  for(const k of[.06,.27]){c.fillStyle='#fff';c.beginPath();c.ellipse(U*k,-U*.56,U*.095,U*.13,0,0,7);c.fill();c.fillStyle='#2a0818';c.beginPath();c.arc(U*(k+.03),-U*.55,U*.055,0,7);c.fill()}
+  c.strokeStyle='#2a0818';c.lineWidth=U*.04;c.beginPath();c.arc(U*.17,-U*.38,U*.08,.3,2.6);c.stroke();c.restore()}
+ for(const p of parts){const f=p.l/p.m,px=X(p.x),py=Y(p.y);c.globalAlpha=f;if(p.k==='dot'){c.fillStyle=p.c;c.beginPath();c.arc(px,py,U*.12,0,7);c.fill()}else if(p.k==='ring'){c.strokeStyle='#fffbe6';c.lineWidth=U*.12;c.beginPath();c.arc(px,py,U*(.4+(1-f)*1.1),0,7);c.stroke()}else{c.strokeStyle='#174a8c';c.lineWidth=U*.12;c.beginPath();const r=U*.28;c.moveTo(px-r,py-r);c.lineTo(px+r,py+r);c.moveTo(px+r,py-r);c.lineTo(px-r,py+r);c.stroke()}c.globalAlpha=1}
+ if(st.flash>0){c.fillStyle=`rgba(255,255,255,${Math.min(1,st.flash*1.8)})`;c.fillRect(0,0,VW,VH)}
+ const lab=armed()?'Shock':pfaTarget()?'Ablate':sheath()!==null?'Burn':canLyse()?'Lyse':'Pace';if($('bp').textContent!==lab)$('bp').textContent=lab;
+ {let y=VH-B-14;c.textAlign='left';const ov=st.ca>SAFE;for(const[n,v,m,k]of[[ov?'Calcium overload '+st.ca:'Calcium load '+st.ca,st.ca>0&&st.mode==='play'?Math.min(12,st.ca):0,12,ov?(Math.floor(now/200)%2?'#ff5a3c':'#c2265a'):'#a8551b'],['Epinephrine',st.epi,10,'#0b8f72'],['K channel blocker',st.drug,12,'#2b5fa8'],['PFA charge',st.pfa,24,'#7550b7'],['Oxygen',sg.ox&&st.mode==='play'?Math.max(.01,sg.o):0,1,sg.o<.3?'#5b6074':'#d61f4a'],['tPA doses left: '+st.tpa,st.tpa,10,'#0b6e74'],['Clot',arena&&arena.kind==='clot'&&!arena.done&&sg.kind==='clot'&&st.mode==='play'?clotLeft():0,20,'#8a1030'],['PFA segments: '+(arena?arena.progress:0)+'/4',arena&&arena.kind==='pfa'&&!arena.done&&sg.kind==='pfa'&&st.mode==='play'?Math.max(.01,arena.progress):0,4,'#7550b7'],['Pathways left: '+(arena?arena.left:0),arena&&arena.kind==='kent'&&!arena.done&&sg.kind==='kent'&&st.mode==='play'?arena.left:0,3,'#7a5bc0']])if(v>0){c.fillStyle='#2a0818';rr(12,y-14,170,24,12);c.fill();c.fillStyle=k;rr(14,y-12,Math.max(20,166*v/m),20,10);c.fill();c.fillStyle='#fff';c.font='800 13px Nunito,sans-serif';c.fillText(n,24,y-1);if(m===12&&k!=='#2b5fa8'){c.fillStyle='#fff4dc';c.fillRect(14+166*SAFE/12,y-12,2,20)}y-=30}c.textAlign='center'}
+ const rhythmLabel=$('rhythmLabel'),showRhythm=lv===10,normalRhythm=!!(arena&&arena.kind==='pfa'&&arena.done);rhythmLabel.hidden=!showRhythm;const rhythmText=normalRhythm?'Regular · simulated':'AFib · simulated';if(showRhythm&&rhythmLabel.textContent!==rhythmText){rhythmLabel.textContent=rhythmText;ec.setAttribute('aria-label',normalRhythm?'Simulated ECG: regular rhythm':'Simulated ECG: atrial fibrillation')}else if(!showRhythm&&ec.getAttribute('aria-label')!=='Live electrogram of the nearby tissue')ec.setAttribute('aria-label','Live electrogram of the nearby tissue');
+ const ew=ec.clientWidth,eh=ec.clientHeight,n=Math.min(400,Math.floor(ew/1.2));e2.clearRect(0,0,ew,eh);e2.strokeStyle='#ffd447';e2.lineWidth=2;e2.lineJoin='round';e2.beginPath();for(let i=0;i<n;i++){const v=trace[(ti-n+1+i+800)%400];e2.lineTo(i/n*ew,eh*.62-Math.max(-.32,Math.min(.52,v*.3))*eh)}e2.stroke();
+ const rec=ho&&!ho.practice;$('levelLives').hidden=!!ho||!document.body.classList.contains('on');$('lifeCount').textContent=st.lives; $('ions').textContent=rec?Math.max(0,ho.lives):ions.filter(o=>o.got).length+'/'+ions.length;$('ions').nextElementSibling.textContent=rec?(ho.lives===1?'life':'lives'):'calcium';$('time').textContent=rec?oclock(ho.at||0).replace(' a.m.',' AM').replace(' p.m.',' PM'):clock(st.time);$('time').nextElementSibling.textContent=rec?'hour '+((ho.at||0)+1):'time'}
+/* ---------- Input ---------- */
+const jump=v=>{if(v&&!inp.j)pl.buf=.12;inp.j=v};
+const K={ArrowLeft:'l',ArrowRight:'r'};
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const k=K[e.code];if(st.mode!=='play')return;if(k)inp[k]=true;else if(e.code==='ArrowUp'){if(!e.repeat)jump(true)}else if(e.code==='Space'){if(!e.repeat)pace()}else return;e.preventDefault()});
+addEventListener('keyup',e=>{const k=K[e.code];if(k)inp[k]=false;else if(e.code==='ArrowUp')jump(false)});
+const off=()=>{inp.l=inp.r=false;jump(false);for(const b of document.querySelectorAll('#deck .on'))b.classList.remove('on')};addEventListener('blur',off);document.addEventListener('visibilitychange',()=>{off();if(document.hidden){if(st.mode==='play')menu();if(hush)hush.pause();if(ac&&ac.suspend){const p=ac.suspend();if(p&&p.catch)p.catch(()=>{})}}else if(hush&&!muted&&st.mode==='play')session()});
+/* Left and right share one pad, so a thumb can slide between them */
+const press=(el,down,move,up)=>{let id=null;
+ if(window.PointerEvent){
+  el.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;try{el.setPointerCapture(id)}catch(x){}down(e.clientX)});
+  el.addEventListener('pointermove',e=>{if(e.pointerId===id)move(e.clientX)});
+  for(const n of['pointerup','pointercancel'])el.addEventListener(n,e=>{if(e.pointerId===id){id=null;up()}});
+  el.addEventListener('touchstart',e=>e.preventDefault(),{passive:false})}
+ else{const find=e=>Array.from(e.changedTouches).find(t=>t.identifier===id);
+  el.addEventListener('touchstart',e=>{e.preventDefault();const t=e.changedTouches[0];id=t.identifier;down(t.clientX)},{passive:false});
+  el.addEventListener('touchmove',e=>{e.preventDefault();const t=find(e);if(t)move(t.clientX)},{passive:false});
+  for(const n of['touchend','touchcancel'])el.addEventListener(n,e=>{if(find(e)){id=null;up()}})}};
+const slide=x=>{const r=x>$('br').getBoundingClientRect().left-5;inp.r=r;inp.l=!r;$('br').classList.toggle('on',r);$('bl').classList.toggle('on',!r)};
+press($('bl').parentNode,slide,slide,()=>{inp.l=inp.r=false;$('bl').classList.remove('on');$('br').classList.remove('on')});
+const bind=(b,d,u)=>press(b,()=>{b.classList.add('on');d()},()=>{},()=>{b.classList.remove('on');if(u)u()});
+bind($('bj'),()=>jump(true),()=>jump(false));bind($('bp'),pace);
+document.addEventListener('contextmenu',e=>{if(!e.target.closest('#about,a'))e.preventDefault()});
+$('mute').onclick=()=>{muted=!muted;session();$('wv').setAttribute('d',muted?'M16 9l6 6M22 9l-6 6':'M16 9q2.5 3 0 6M18.5 6.5q5 5.500 0 11');$('mute').setAttribute('aria-pressed',muted);$('mute').blur()};
+const TITLE=$('msg').textContent;
+const CHARACTERS=[{body:'#14b8b4',edge:'#076060'},{body:'#ef7b70',edge:'#943b40'},{body:'#a98ae8',edge:'#563d91'},{body:'#f0b73e',edge:'#966613'},{body:'#6bb6ee',edge:'#31658f'}];
+let character=null,afterCharacter=null;
+function chooseCharacter(next){afterCharacter=next;$('characterPicker').hidden=false;document.querySelector('.characterChoice').focus()}
+document.querySelectorAll('.characterChoice').forEach(button=>button.onclick=()=>{character=+button.dataset.character;$('characterPicker').hidden=true;const next=afterCharacter;afterCharacter=null;if(next)next()});
+function withCharacter(next){if(character===null)chooseCharacter(next);else next()}
+
+/* Menu pauses a running level; Resume carries on from the same moment */
+function menu(){off();if(st.mode==='won')ho=null;if(st.mode==='won'){load(1);st.mode='title'}else if(st.mode==='play')st.mode='paused';const p=st.mode==='paused';
+ $('ttl').textContent='Introduction to Bioelectricity';$('msg').textContent=p?(ho?(ho.practice?'Practice is paused.':`Recording paused. Your place at ${oclock(ho.at||0)} is saved.`):`Level ${lv} is paused.`):TITLE;$('go').textContent=p?'Resume':'Play';$('go2').textContent=ho?(ho.practice?'Back to the report':'End recording'):'Restart level '+lv;$('go2').hidden=!p;document.body.className='';$('card').hidden=false;$('hint').hidden=true;fit()}
+$('menu').onclick=()=>{$('menu').blur();if($('card').hidden)menu();else if(st.mode==='paused')go(0);else if(st.mode==='won')menu()};
+addEventListener('keydown',e=>{if(e.code!=='Escape')return;if($('victoryDialog').open||$('quizDialog').open||$('scoreDialog').open)return;if(!$('about').hidden)about(false);else $('menu').click()});
+const go=n=>withCharacter(()=>{session();wake();if(n){ho=null;load(n)}st.mode='play';document.body.className='on';$('card').hidden=true;fit();if(sayT>0)$('hint').hidden=false;document.activeElement&&document.activeElement.blur()});
+
+$('go').onclick=()=>{if(st.mode==='gameover'){character=null;return go(lv)}go(st.mode==='won'?lv%10+1:0)};$('go2').onclick=()=>{character=null;return go(lv)};
+
+let ho=null,hoSegs=null;
+const hr=h=>(8+h)%24,oclock=h=>{const q=hr(h);return(q%12||12)+(q<12?' a.m.':' p.m.')};
+/* ---------- About ---------- */
+const tabs=[0,1,2].map(i=>$('t'+i)),secs=document.querySelectorAll('#pages section');
+const tab=n=>{tabs.forEach((t,i)=>{t.setAttribute('aria-selected',i===n);t.tabIndex=i===n?0:-1;secs[i].hidden=i!==n});$('pages').scrollTop=0;if(n===2)ringStart()};
+function about(on){if(on&&st.mode==='play')menu();$('about').hidden=!on;if(on)$('shut').focus();else $('ab').focus()}
+tabs.forEach((t,i)=>{t.onclick=()=>tab(i);t.onkeydown=e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?2:0;if(d){tab((i+d)%3);tabs[(i+d)%3].focus()}}});
+$('ab').onclick=()=>about(true);$('shut').onclick=()=>about(false);
+
+
+/* Quiz: one question per level, with a fresh selection and order on each attempt. */
+const quizBank=[[["Why can a second stimulus fail immediately after the first?", "The tissue is still refractory", "The tissue has permanently lost all sodium", "The stimulus turns into calcium", "Recently excited tissue needs time to recover before it can respond again."], ["What is reentry?", "A wave repeatedly travels around a circuit", "A valve permanently closes", "A single cell contracts without electricity", "A reentrant wave can circulate and re-excite tissue once it has recovered."], ["What is an excitable gap in a reentry circuit?", "Recovered tissue between the wave front and its refractory tail", "A gap between the two ventricles", "A permanently nonconducting scar", "The excitable gap is tissue that has recovered and can conduct another wave."], ["How can a longer refractory period stop a reentrant wave?", "The wave may encounter its own refractory tail", "It always increases oxygen delivery", "It creates a new pacemaker in every cell", "If the wavelength becomes longer than the circuit, the wave can run into refractory tissue."], ["What happens when a resting cell is paced above threshold?", "It can initiate an action potential", "It stays refractory forever", "It turns into a valve", "A sufficiently strong stimulus can excite a recovered cell and start a wave."]], [["What happens when two activation waves meet?", "They stop as each encounters refractory tissue", "They merge into a permanently stronger wave", "They both reverse direction", "Each wave meets tissue the other wave has just made refractory."], ["What is a rotor in cardiac tissue?", "A spiral activation wave rotating around a core", "A heart valve that spins", "A calcium storage organelle", "A rotor is a spiral-shaped electrical wave that rotates around a core."], ["How can an ablation line stop a rotor in the game?", "It interrupts the route around the core", "It makes every cell permanently more excitable", "It supplies oxygen to the rotor", "A nonconducting line can prevent the wave from completing a circulating path."], ["How does an activation wave spread through tissue?", "Excited cells bring neighboring cells to threshold", "Blood carries each action potential between cells", "All cells wait for an independent pacemaker", "Current from excited cells can excite neighboring recovered cells."], ["Why can two waves fail to pass through each other?", "The tissue behind each wave is refractory", "The waves remove all of the tissue", "Both waves become mechanical valves", "Refractoriness prevents immediate re-excitation behind each wave front."]], [["What is the role of Purkinje fibers?", "Rapidly distribute activation through the ventricles", "Carry oxygen from the lungs", "Prevent the atria from activating", "The Purkinje network conducts rapidly and helps coordinate ventricular activation."], ["What does a defibrillation shock aim to do?", "Reset a large amount of excitable tissue", "Permanently increase calcium in every cell", "Open a blocked coronary artery", "A strong shock can reset tissue and interrupt the waves sustaining fibrillation."], ["What characterizes fibrillation in the game?", "Multiple irregular activation waves", "One steady wave through the normal pathway", "No electrical activity anywhere", "Fibrillation involves disorganized activation rather than coordinated propagation."], ["What does one-way block mean?", "A wave can pass in one direction but not the other", "A wave always travels equally in both directions", "A valve blocks blood flow in both directions", "A junction can conduct in one direction while blocking in the opposite direction."], ["What risk can a potassium channel blocker pose in long-QT tissue?", "It can promote early afterdepolarizations", "It immediately repairs all damaged tissue", "It guarantees a faster action potential", "Further prolonging repolarization may promote early afterdepolarizations in susceptible tissue."]], [["What role does calcium play in heart muscle?", "It helps trigger contraction", "It carries oxygen in red blood cells", "It permanently prevents repolarization", "Calcium entry triggers further calcium release, which drives contraction."], ["What can excessive intracellular calcium promote?", "Spontaneous calcium release and extra beats", "Permanent closure of every heart valve", "Complete absence of electrical activity in every case", "Calcium overload can cause spontaneous release and delayed afterdepolarizations."], ["What is the mechanical role of a heart valve?", "Direct blood flow by opening and closing", "Generate all cardiac action potentials", "Store the electrical signal indefinitely", "Valves help direct blood flow between chambers and vessels."], ["Which event links electrical activation to ventricular contraction?", "An increase in intracellular calcium", "A permanent loss of all ion channels", "A complete halt of cellular current", "Calcium released inside the cell helps activate the contraction machinery."], ["In level 4, collecting calcium changes which game ability?", "The character can jump higher", "The character can breathe underwater", "The character becomes permanently immune", "The game uses a higher jump to represent calcium’s role in contraction."]], [["What do gap junctions do?", "Connect neighboring cells electrically", "Carry blood through coronary arteries", "Store calcium outside the heart", "Gap junction channels let current pass directly between neighboring cells."], ["What is ephaptic coupling?", "Electrical interaction across a narrow extracellular space", "Blood flow through a heart valve", "A permanent scar within a muscle cell", "Cells can influence one another through electrical fields in a narrow cleft."], ["How can reducing cell-to-cell coupling affect a wave?", "It can slow or redirect conduction", "It guarantees the wave travels faster", "It changes an artery into a vein", "Changes in coupling can slow conduction or alter the route of a wave."], ["What carries electrical current directly between coupled cells?", "Gap junction channels", "Heart valve leaflets", "Red blood cells", "Gap junction channels provide a direct electrical pathway between adjacent cells."], ["In level 5, what do switches change?", "Connections between sections of tissue", "The number of heart chambers", "The oxygen content of the air", "The switches open or close junctions, changing routes available to waves."]], [["What is electrical alternans?", "Alternation between long and short electrical responses", "A permanent absence of action potentials", "A single heartbeat that never ends", "Alternans is a beat-to-beat alternation in a property such as action potential duration."], ["What does out-of-phase alternans mean?", "Different regions alternate on opposite beats", "All regions have identical durations on every beat", "The heart has no electrical activity", "One region can have a long response when another has a short one."], ["Why can out-of-phase alternans promote block?", "Refractory periods differ across tissue", "Every cell becomes a blood vessel", "All cells recover at exactly the same time", "Spatial differences in recovery can cause a wave to encounter refractory tissue."], ["In level 6, what do L and S represent?", "Long and short responses", "Left and superior ventricles", "Low and standard oxygen levels", "The game labels long responses L and short responses S."], ["What may contribute to alternans at fast rates?", "Insufficient recovery between beats", "Extra time for every cell to recover", "A permanent increase in the number of heart chambers", "Short recovery intervals can produce alternating responses on successive beats."]], [["Why does the AV node normally conduct slowly?", "It allows time for ventricular filling", "It keeps the atria from ever contracting", "It stops all impulses from reaching the ventricles", "AV nodal delay helps coordinate atrial and ventricular activity."], ["What happens in Wenckebach block?", "Conduction delay lengthens until a beat is dropped", "Every beat conducts at exactly the same delay forever", "The SA node permanently stops firing after one beat", "In Mobitz type I block, conduction progressively slows until an impulse fails to conduct."], ["What is an accessory pathway?", "An extra electrical connection between atria and ventricles", "The normal aortic valve", "An artery supplying the lungs", "An accessory pathway can bypass the AV node and support abnormal rhythms."], ["How can the game reveal a hidden accessory pathway?", "Look for the earliest ventricular activation", "Count the number of oxygen capsules", "Find the slowest moving heart valve", "The earliest activation can indicate where the extra pathway enters the ventricle."], ["Which structure normally connects atrial activation to the ventricular conduction system?", "The AV node", "A coronary plaque", "The pulmonary valve", "The AV node is part of the usual electrical route from atria to ventricles."]], [["What is myocardial ischemia?", "Insufficient blood supply to heart muscle", "An excess of electrical insulation in the lungs", "A normal increase in blood flow to all tissue", "Ischemia occurs when blood supply is inadequate for tissue needs."], ["How can coronary plaque contribute to ischemia?", "It can narrow an artery and reduce blood flow", "It guarantees more oxygen reaches the tissue", "It becomes a Purkinje fiber", "A narrowed coronary artery can limit blood and oxygen delivery to heart muscle."], ["How can ischemia affect electrical conduction?", "It can slow conduction and alter action potentials", "It always makes conduction normal", "It converts ventricular cells into valves", "Low oxygen and related metabolic changes can alter conduction and electrical recovery."], ["What does tPA do to a clot?", "It helps activate clot breakdown", "It permanently turns red cells into platelets", "It electrically paces the SA node", "tPA activates plasminogen, promoting formation of plasmin and clot breakdown."], ["Why is oxygen important to cardiac tissue?", "Cells need it to support energy production", "It is the only ion responsible for depolarization", "It permanently prevents all arrhythmias", "Adequate oxygen supports energy production needed for normal cell function."]], [["Where does a normal heartbeat usually begin?", "The SA node", "The Purkinje fibers", "The left ventricle", "The sinoatrial node normally initiates the cardiac impulse."], ["Which sequence follows the atria in normal conduction?", "AV node, bundle of His, bundle branches, Purkinje fibers", "Purkinje fibers, SA node, atria, AV node", "Ventricles, SA node, coronary artery, atria", "After atrial activation, the impulse passes through the AV node and specialized conduction system."], ["How can dense fibrosis affect an activation wave?", "It can block conduction and force a detour", "It always conducts faster than healthy muscle", "It replaces the SA node with a valve", "Dense scar can be nonconducting, so waves may travel around it through viable tissue."], ["What is an ectopic focus?", "A site outside the usual pacemaker that can trigger a beat", "A normal heart valve", "A type of coronary artery plaque", "An ectopic focus can initiate an impulse outside the usual pacemaker site."], ["What is the role of the bundle branches and Purkinje fibers?", "Rapidly distribute activation toward the ventricles", "Prevent any electrical activity in the ventricles", "Return blood from the lungs", "These specialized pathways help deliver activation rapidly through the ventricular conduction system."]], [["How does pulsed-field ablation create lesions?", "Electric fields cause electroporation", "It dissolves plaque with oxygen", "It mechanically opens heart valves", "Pulsed electric fields can cause irreversible electroporation and create nonconducting lesions."], ["What is a common goal of pulmonary vein isolation for atrial fibrillation?", "Prevent triggers near the veins from reaching the atria", "Speed every ectopic trigger into the ventricles", "Replace the SA node with a clot", "Electrical isolation can prevent triggers near pulmonary veins from propagating into atrial tissue."], ["What do ablation lesions do electrically?", "Interrupt conduction through targeted tissue", "Guarantee all cardiac cells conduct faster", "Turn heart muscle into a blood vessel", "Ablation can create regions that do not conduct electrical activation."], ["What does the level 10 ECG show after the puzzle is completed?", "A simulated change from an irregular to a regular rhythm", "A guaranteed clinical cure for every patient", "A measurement of coronary plaque thickness", "The game depicts a simulated rhythm change when the isolation puzzle is complete."], ["What does the required pulse order in level 10 represent?", "A game puzzle rather than a clinical protocol", "The universal order for every real ablation", "A sequence for delivering oxygen to arteries", "The target order is designed for gameplay; real ablation procedures are individualized."]]];
+let quizAttempt=[],previousQuiz=[],previousLevelOrder='',previousAnswerOrder={},quizUnlocked=false;try{quizUnlocked=localStorage.getItem('bioelectricity-quiz-unlocked')==='yes'}catch(e){}$('quizReturn').hidden=!quizUnlocked;
+function shuffled(items){const a=items.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function startQuiz(){
+ let levels=shuffled(quizBank.map((_,i)=>i));if(levels.join(',')===previousLevelOrder)levels.push(levels.shift());previousLevelOrder=levels.join(',');
+ quizAttempt=levels.map(level=>{const candidates=quizBank[level].map((_,i)=>i).filter(i=>i!==previousQuiz[level]);const index=candidates[Math.floor(Math.random()*candidates.length)];previousQuiz[level]=index;let order=shuffled([0,1,2]);if(order.join(',')===previousAnswerOrder[level])order.push(order.shift());previousAnswerOrder[level]=order.join(',');return {level,index,order}});
+ const root=$('quizQuestions');root.replaceChildren();quizAttempt.forEach((item,n)=>{const q=quizBank[item.level][item.index],field=document.createElement('fieldset');field.className='quizQuestion';const legend=document.createElement('legend');legend.textContent=(n+1)+'. Level '+(item.level+1)+': '+q[0];field.appendChild(legend);item.order.forEach(choice=>{const label=document.createElement('label'),radio=document.createElement('input'),text=document.createElement('span');radio.type='radio';radio.name='q'+n;radio.value=choice;radio.required=true;text.textContent=q[choice+1];label.append(radio,text);field.appendChild(label)});root.appendChild(field)});
+ $('quizIntro').hidden=true;$('quizResults').hidden=true;$('quizRetake').hidden=true;$('quizResults').replaceChildren();$('quizForm').hidden=false;$('quizSubmit').disabled=true;$('quizProgress').textContent='0 of 10 answered';$('quizPages').scrollTop=0;
+}
+function resetQuizScreen(){$('quizForm').hidden=true;$('quizResults').hidden=true;$('quizResults').replaceChildren();$('quizRetake').hidden=true;$('quizIntro').hidden=false;$('quizPages').scrollTop=0}
+$('victoryClose').onclick=()=>{$('victoryDialog').close();$('quizDialog').showModal();startQuiz()};$('victoryDismiss').onclick=()=>$('victoryDialog').close();$('quizReturn').onclick=()=>{$('quizDialog').showModal();startQuiz()};$('quizClose').onclick=()=>$('quizDialog').close();
+$('quizStart').onclick=startQuiz;$('quizRetake').onclick=startQuiz;$('scoreClose').onclick=()=>$('scoreDialog').close();$('scoreDialog').addEventListener('close',()=>{if($('scoreDialog').dataset.retake){delete $('scoreDialog').dataset.retake;return}resetQuizScreen()});$('scoreRetake').onclick=()=>{$('scoreDialog').dataset.retake='1';$('scoreDialog').close();startQuiz()};
+$('quizForm').addEventListener('change',()=>{const answered=quizAttempt.filter((_,i)=>document.querySelector('input[name="q'+i+'"]:checked')).length;$('quizProgress').textContent=answered+' of 10 answered';$('quizSubmit').disabled=answered!==10});
+$('quizForm').addEventListener('submit',event=>{event.preventDefault();const answers=quizAttempt.map((_,i)=>document.querySelector('input[name="q'+i+'"]:checked'));if(answers.some(x=>!x))return;const score=answers.filter(x=>x.value==='0').length;const result=$('quizResults');result.replaceChildren();const heading=document.createElement('h3');heading.textContent='Your score: '+(score*10)+'% ('+score+'/10)';result.appendChild(heading);quizAttempt.forEach((item,i)=>{const q=quizBank[item.level][item.index],box=document.createElement('div');box.className='quizFeedback'+(answers[i].value==='0'?'':' wrong');const title=document.createElement('strong'),detail=document.createElement('p');title.textContent=(i+1)+'. Level '+(item.level+1)+': '+(answers[i].value==='0'?'Correct':'Incorrect');detail.textContent=q[0]+' Correct answer: '+q[1]+'. '+q[4];box.append(title,detail);result.appendChild(box)});$('quizForm').hidden=true;result.hidden=false;$('quizRetake').hidden=false;$('quizPages').scrollTop=0;heading.tabIndex=-1;const passed=score>8;$('scoreArt').hidden=!passed;$('scoreStatus').textContent=passed?'PASSED':'FAILED';$('scoreSummary').textContent='Your score: '+(score*10)+'% ('+score+'/10). Passing requires more than 80%.';$('scoreDialog').showModal();$('scoreClose').focus()});
+/* Reentry demo: a ring of 36 cells with the same rules as the game */
+const RN=36,RA=.9;let ra=[],rf=[],rl=0,rgone=0;
+function ringStart(){const d=1/$('cv').value;for(let i=0;i<RN;i++){const k=(RN-i)%RN;ra[i]=k*d;rf[i]=ra[i]>=d}rgone=0;ringText()}
+function ringText(){const p=+$('rp').value,v=+$('cv').value,w=p*v;$('rpv').textContent=p.toFixed(1)+' s';$('cvv').textContent=v+' cells/s';
+ $('rmsg').textContent=`Wavelength: ${p.toFixed(1)} x ${v} = ${Math.round(w)} cells. Circuit: ${RN} cells. `+(rgone?(w>=RN?'The wave ran into its own tail and died.':'The wave has stopped. Start a new one.'):w>=RN?'The wavelength no longer fits.':'The wave survives, with an excitable gap of '+Math.round(RN-w)+' cells.')}
+$('rp').oninput=$('cv').oninput=ringText;$('again').onclick=ringStart;
+function ringTick(dt){const p=+$('rp').value,d=1/$('cv').value,go=[];for(let i=0;i<RN;i++){ra[i]+=dt;if(!rf[i]&&ra[i]>=d){rf[i]=true;for(const n of[(i+1)%RN,(i+RN-1)%RN])if(ra[n]>=p)go.push([n,ra[i]-d])}}for(const[n,o]of go){ra[n]=Math.min(o,.01);rf[n]=false}
+ if(!rgone&&ra.every(a=>a>Math.min(RA,p*.6))){rgone=1;ringText()}}
+function ringDraw(){const k=$('ringc'),q=k.getContext('2d'),d=Math.min(2,devicePixelRatio||1);if(k.width!==240*d){k.width=k.height=240*d}q.setTransform(d,0,0,d,0,0);q.clearRect(0,0,240,240);const p=+$('rp').value,A=Math.min(RA,p*.6);
+ for(let i=0;i<RN;i++){const a=i/RN*6.28319-1.5708,x=120+98*Math.cos(a),y=120+98*Math.sin(a),v=ra[i];q.save();q.translate(x,y);q.rotate(a+1.5708);q.beginPath();q.rect(-7.5,-11,15,22);if(v<A){q.fillStyle=v<.1?'#fffbe6':mix([255,226,92],[255,120,48],v/A);q.fill()}else if(v<p){q.fillStyle='#3f74c0';q.fill()}else{q.strokeStyle='#fff4dc';q.lineWidth=1.6;q.stroke()}q.restore()}
+ q.fillStyle='#fff4dc';q.textAlign='center';q.font='800 16px Nunito,sans-serif';q.fillText(rgone?'Terminated':'Circulating',120,126)}
+tab(0);
+/* ---------- Loop ---------- */
+const DT=1/120;let prev=0,cost=0,rate=16,last=0,acc=0,bad=false,started=false;
+function frame(n){acc+=Math.min(.1,(n-last)/1000||0);last=n;requestAnimationFrame(frame);
+ try{while(acc>=DT){acc-=DT;if(st.mode!=='paused')step(DT)}}catch(e){acc=0;if(!bad){bad=true;say('Game error: '+e.message,60)}}
+ const gap=n-prev;prev=n;
+ if(!$('about').hidden){if(!secs[2].hidden){for(let i=0,k=Math.min(24,Math.round(gap*.24));i<k;i++)ringTick(1/240);ringDraw()}return} // About covers the game, so skip drawing it
+ try{const t0=performance.now();draw(n);
+ /* Too slow for this device: drop the light and most of the blood cells */
+ if(st.mode==='play'&&gap<250){cost+=(performance.now()-t0-cost)*.02;rate+=(gap-rate)*.02;if(!lite&&(cost>11||rate>38))lite=true}}catch(e){if(!bad){bad=true;say('Drawing error: '+e.message,60)}}}
+const boot=()=>{if(started)return;started=true;load(1);requestAnimationFrame(frame)};
+const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>st.mode==='won'||ho?{}:{lv,ca:st.ca,burnt:sites.map(z=>z.on),time:st.time,falls:st.falls,cp:[start,...cps].indexOf(st.cp),got:ions.map(o=>o.got)});
+if(hot&&hot.ready){hot.ready(boot);setTimeout(()=>boot({}),1500)}else boot(hot&&hot.data||{});
+}
+</script></body></html>
